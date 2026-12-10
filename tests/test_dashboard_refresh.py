@@ -9,6 +9,8 @@ from test_canonical_bundle import source
 from test_weekly_pipeline import setup as pipeline_setup
 
 from oddsjam_ev.dashboard import refresh
+from oddsjam_ev.dashboard.artifacts import load_published_run
+from oddsjam_ev.dashboard.decision_artifacts import load_visual_workspace
 from oddsjam_ev.io.ingestion import SourceMetadata, import_csv
 from oddsjam_ev.io.staging import preview_csv, stage_csv
 from oddsjam_ev.pipeline.runner import run_pipeline
@@ -44,6 +46,9 @@ def test_build_repeat_and_frozen_retry(setup, tmp_path):
     assert first["status"] == "ready", first
     run = first["outcome"]["run_id"]
     assert (Path(cfg.output_root) / "results" / run / "manifest.json").is_file()
+    published = load_published_run(Path(cfg.output_root), run)
+    visuals = load_visual_workspace(published)
+    assert visuals is not None
     receipt = (path / "import.json").read_bytes()
     again = refresh.execute(path)
     assert again["status"] == "ready" and again["outcome"]["run_id"] == run

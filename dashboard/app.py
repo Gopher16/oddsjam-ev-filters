@@ -11,7 +11,7 @@ from oddsjam_ev.dashboard.artifacts import (
     operational_attempts,
     read_dashboard_config,
 )
-from oddsjam_ev.dashboard.decision_artifacts import load_workspace
+from oddsjam_ev.dashboard.decision_artifacts import load_visual_workspace, load_workspace
 from oddsjam_ev.dashboard.evidence import (
     load_decision_sheets,
     load_evidence,
@@ -154,6 +154,13 @@ def main():
     except Exception:
         st.error(
             "Configuration sheets could not be verified. They were cleared; no baseline or lifecycle evidence was substituted."
+        )
+    st.session_state.pop("visual_workspace", None)
+    try:
+        st.session_state.visual_workspace = load_visual_workspace(run)
+    except Exception:
+        st.error(
+            "Visual diagnostics could not be verified. No other report's charts were substituted."
         )
     old_workspace = st.session_state.pop("decision_workspace", None)
     try:

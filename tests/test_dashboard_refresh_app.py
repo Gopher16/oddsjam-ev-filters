@@ -51,6 +51,15 @@ def test_empty_catalogue_requires_explicit_activation(setup, tmp_path, monkeypat
         == refresh.status(ui_jobs, job)["outcome"]["run_id"]
     )
 
+    app.number_input(key="filter_min_wagers").set_value(1).run(timeout=30)
+    next(s for s in app.sidebar.selectbox if s.label == "Explore").select("Explore history").run(
+        timeout=30
+    )
+    assert not app.exception and not app.error
+    assert (
+        app.get("plotly_chart") or app.get("arrow_vega_lite_chart") or app.get("vega_lite_chart")
+    ), [i.value for i in app.info]
+
 
 def test_source_settings_saved_and_reused(setup, tmp_path, monkeypatch):
     from dataclasses import asdict

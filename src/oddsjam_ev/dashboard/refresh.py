@@ -38,6 +38,12 @@ def create_job(root: Path, cfg: PipelineConfig, staging: Path, preview: dict) ->
         "version": 1,
         "job_id": job_id,
         "pipeline": asdict(cfg),
+        "research_job": {
+            "contract_version": 1,
+            "stages": ["visuals"],
+            "stage_configs": {},
+            "decision_effective_at": None,
+        },
         "configuration": configuration_bundle(cfg),
         "code": code_provenance(),
         "staging": str(staging.resolve()),
@@ -140,6 +146,14 @@ def execute(path: Path) -> dict:
                 as_of=receipt["imported_at"],
             )
             args = {"snapshot": snapshot, "as_of": receipt["imported_at"]}
+            if request.get("research_job") is not None:
+                research_job_path = path / "research-job.json"
+                if research_job_path.exists():
+                    if json.loads(research_job_path.read_text()) != request["research_job"]:
+                        raise ValueError("Frozen research job does not match request")
+                else:
+                    atomic_json(research_job_path, request["research_job"])
+                args["research_job"] = research_job_path
             if (path / "run.json").exists():
                 args = {"resume": json.loads((path / "run.json").read_text())["run_id"]}
             outcome = run_pipeline(cfg, **args, on_event=progress, cancelled=stopped)

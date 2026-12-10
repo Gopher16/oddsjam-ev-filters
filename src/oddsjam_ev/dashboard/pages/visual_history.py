@@ -137,7 +137,7 @@ def render(workspace):
                 }
                 rows["filter_label"] = rows.filter_id.map(lambda v: names.get(v, v))
                 lifecycle = {}
-                for record in workspace["queues"]["records"]:
+                for record in workspace.get("queues", {}).get("records", []):
                     lifecycle.setdefault(record["filter_id"], set()).add(
                         record["configuration_sheet"]["lifecycle"]["status"]
                     )
@@ -258,6 +258,8 @@ def history(run, mode, limit):
     st.header("Explore history")
     a, b = st.tabs(["Interactive diagnostics", "Legacy descriptive slices"])
     with a:
-        render(st.session_state.get("decision_workspace"))
+        render(
+            st.session_state.get("decision_workspace") or st.session_state.get("visual_workspace")
+        )
     with b:
         signals(run, mode, limit)

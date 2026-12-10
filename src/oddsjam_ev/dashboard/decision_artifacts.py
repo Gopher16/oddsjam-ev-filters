@@ -76,3 +76,17 @@ def load_workspace(run, cfg, evidence, decisions, cached=None):
         "expected_files": expected,
         "cache_key": key,
     }
+
+
+def load_visual_workspace(run):
+    if "visuals" not in run.tables:
+        return None
+    manifest = run.manifests["visuals"]
+    spec = manifest["specification"]
+    for stage in ("canonical", "atlas"):
+        _require(
+            spec["source_manifest_sha256"][stage] == run.result["outputs"][stage]["manifest_sha256"]
+        )
+    _require(spec["canonical_bundle_id"] == run.manifests["canonical"]["bundle_id"])
+    _require(spec["atlas_id"] == run.manifests["atlas"]["atlas_id"])
+    return {"visuals": run.tables["visuals"], "manifests": {"visuals": manifest}}

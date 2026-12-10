@@ -17,6 +17,7 @@ from oddsjam_ev.io.experiment_reports import load_experiment_report
 from oddsjam_ev.io.manifests import verify_bytes
 from oddsjam_ev.io.recommendations import load_recommendations
 from oddsjam_ev.io.source_csv import fingerprint
+from oddsjam_ev.pipeline import research_jobs
 from oddsjam_ev.pipeline.manifests import load_result
 
 LOADERS = {
@@ -200,13 +201,9 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
     _require(isinstance(spec["freshness"]["sources"], list))
     _require(isinstance(spec["source_diagnostics"], list) and isinstance(spec["code"], dict))
     outputs = result["outputs"]
-    _require(
-        set(outputs)
-        in (
-            {"canonical", "atlas", "discovery", "recommendations"},
-            {"canonical", "atlas", "discovery", "recommendations", "experiments"},
-        )
-    )
+    required = {"canonical", "atlas", "discovery", "recommendations"}
+    allowed = required | {"experiments"} | set(spec.get("research_job", {}).get("order", []))
+    _require(required <= set(outputs) <= allowed)
     files = {directory / name: _digest(directory / name) for name in ("manifest.json", "report.md")}
     manifests, tables = {}, {}
     hashes = {}
@@ -223,12 +220,19 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
         files[manifest_path] = record["manifest_sha256"]
         hashes[stage] = record["manifest_sha256"]
         for name, digest in manifest["output_sha256"].items():
-            if Path(name).name != name or not name.endswith(".parquet"):
+            is_stage_json = name in {
+                "sizing": {"audit.json", "history.json"},
+                "sizing_diagnostics": {"audit.json"},
+                "visuals": {"audit.json"},
+            }.get(stage, set())
+            if Path(name).name != name or not (name.endswith(".parquet") or is_stage_json):
                 raise ValueError("Unexpected artifact filename")
             file = within(root, path / name)
             verify_bytes(file, digest)
             files[file] = digest
-        tables[stage] = LOADERS[stage](path)
+        tables[stage] = (
+            LOADERS[stage](path) if stage in LOADERS else research_jobs.load_stage(stage, path)
+        )
         manifests[stage] = manifest
     c, a, d, r = (manifests[n] for n in ("canonical", "atlas", "discovery", "recommendations"))
     ingestion = c["specification"]["ingestion_manifest"]
@@ -266,6 +270,9 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
         }
     )
     for stage, stage_tables in tables.items():
+        # Research stages are verified against their own contracts by load_stage.
+        if stage not in {"canonical", "atlas", "discovery", "recommendations", "experiments"}:
+            continue
         version_column = {
             "canonical": "canonical_contract_version",
             "atlas": "atlas_contract_version",
