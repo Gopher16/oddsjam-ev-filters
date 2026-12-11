@@ -290,7 +290,8 @@ def ev_scatter(frame, *, equal=False, linked=False):
         .mark_line(strokeDash=[4, 4], color="#A7B4C5")
         .encode(x="x:Q", y="y:Q")
     )
-    return (points + identity + zero()).properties(height=340).interactive()
+    layers = identity + zero() + points if linked else points + identity + zero()
+    return layers.properties(height=340).interactive()
 
 
 def bucket_values(row, equal):
@@ -474,14 +475,13 @@ def linked_bands(frame, order, *, equal):
                     ),
                 ],
             )
-            .add_params(pick)
             .properties(height=230)
         )
         panels.append(matched)
     totals = data(
         frame, ["label", "population", "cohort_key", "eligible_count", "reported_profit_usd"]
     )
-    for metric, title, fmt in (
+    for metric, axis_title, fmt in (
         ("eligible_count", "Eligible wagers", ",d"),
         ("reported_profit_usd", "All-eligible reported profit", "$,.2f"),
     ):
@@ -490,7 +490,7 @@ def linked_bands(frame, order, *, equal):
             .mark_bar()
             .encode(
                 x=band,
-                y=alt.Y(metric + ":Q", title=title, axis=alt.Axis(format=fmt), stack=None),
+                y=alt.Y(metric + ":Q", title=axis_title, axis=alt.Axis(format=fmt), stack=None),
                 opacity=alt.condition(pick, alt.value(0.85), alt.value(0.2)),
                 color=alt.value(COLORS[0]),
                 tooltip=[
@@ -500,10 +500,9 @@ def linked_bands(frame, order, *, equal):
                     alt.Tooltip("reported_profit_usd:Q", title="Reported profit", format="$,.2f"),
                 ],
             )
-            .add_params(pick)
             .properties(height=125)
         )
-    return alt.vconcat(*panels)
+    return alt.vconcat(*panels).add_params(pick)
 
 
 def calendar(frame, metric):

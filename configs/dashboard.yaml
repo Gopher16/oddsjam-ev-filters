@@ -3,6 +3,8 @@ artifact_root: data/processed/weekly_research
 max_display_rows: 200
 display_timezone: America/Chicago
 min_analyzed_wagers: 100
+# Optional enhanced cohort charts in Investigate.
+interactive_diagnostics: false
 # Explicit optional evidence for the matching historical report; no latest inference.
 evidence_root: data/processed
 evidence_publications:
