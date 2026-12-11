@@ -120,6 +120,36 @@ are retrospective attribution, not placement order, settlement order, bankroll b
 or drawdown. Unobserved gaps are not zero activity. All limitations and source details
 remain available without putting a methodology wall above the decision cards.
 
+### Enhanced cohort diagnostics (R14)
+
+Set `interactive_diagnostics: true` in the trusted dashboard YAML. In the
+task shell, choose **Investigate → Interactive diagnostics**. The legacy
+shell exposes the same controls under **Explore history**. Set the flag
+to `false` to return to the previous chart controls with the same report.
+The flag does not require a report rebuild or artifact migration.
+
+- **Matched EV vs return** offers stake-weighted and equal-stake views.
+  Hover for the eligible and matched sample, matched stake, event coverage,
+  and return minus advertised EV for those same wagers.
+- **EV bands**, **Liquidity**, and **Time to event** link matched measures
+  to all-eligible wager volume and reported profit. The comparison-sample
+  legend identifies EV-matched and jointly matched marks. Missing matches
+  appear as unavailable in the table. Counts below the display minimum
+  are identified separately from source readiness.
+- **Liquidity × EV** uses the chosen return weighting in both the heatmap
+  and the linked bar panel. **Profit by group** offers reported dollars
+  and both historical return measures.
+- Select a mark or use **Inspect a published cohort** for the same candidate
+  membership and eligibility details. The selected report, cutoff and
+  published cohort identify the handoff. **Clear chart selection** retains
+  the report, funding, product and current diagnostic. Scope or weighting
+  changes clear incompatible cohort selection.
+- Open **Accessible chart data & coverage** for the labeled measures and
+  the published-row CSV. A chart or detail view displays the matching
+  recorded evidence when available.
+
+See the [synthetic R14 owner walkthrough](roadmap/pr-plans/R14.md#owner-visual-review).
+
 ## Acceptance and limits
 
 Automated checks cover optional attachment absence, root confinement, integrity on

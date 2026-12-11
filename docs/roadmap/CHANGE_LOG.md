@@ -193,3 +193,12 @@ verification. R14/R15 retain the runtime work and R30 retains the
 source-qualified interpretation of closing-reference gaps.
 [Draft PR #47](https://github.com/Gopher16/oddsjam-ev-filters/pull/47)
 awaits the required owner catalogue review.
+
+## 2026-12-11 — R14 interactive cohort diagnostics
+
+R13 merged and its main checks passed. R14 adds an opt-in Investigate
+view for published EV, historical return, profit, liquidity and time-to-event
+cohorts. It ties the chart and keyboard handoff to verified candidate
+membership, exposes coverage and weighting, and retains the previous charts
+through the dashboard flag. The synthetic walkthrough is recorded in
+the [R14 plan](pr-plans/R14.md). Owner visual review is pending.
