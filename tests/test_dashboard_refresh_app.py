@@ -50,6 +50,10 @@ def test_empty_catalogue_requires_explicit_activation(setup, tmp_path, monkeypat
         app.sidebar.selectbox(key="selected_run").value
         == refresh.status(ui_jobs, job)["outcome"]["run_id"]
     )
+    queue_notice = next(i.value for i in app.info if "No verified review queue" in i.value)
+    assert "did not request a review queue" in queue_notice
+    assert "did not request configuration sheets" in queue_notice
+    assert "confirmed configuration effective time" in queue_notice
 
     app.number_input(key="filter_min_wagers").set_value(1).run(timeout=30)
     next(s for s in app.sidebar.selectbox if s.label == "Explore").select("Explore history").run(
@@ -82,9 +86,10 @@ def test_source_settings_saved_and_reused(setup, tmp_path, monkeypatch):
     script = str(Path(__file__).resolve().parents[1] / "dashboard/app.py")
     app = AppTest.from_file(script).run(timeout=30)
     next(s for s in app.selectbox if s.label == "Usual export coverage").select("full")
-    next(t for t in app.text_input if t.label == "Source/account alias").set_value(
-        "my-account"
-    ).run(timeout=30)
+    next(t for t in app.text_input if t.label == "Source/account alias").set_value("my-account")
+    next(t for t in app.text_input if t.label.startswith("Timezone for")).set_value("  ").run(
+        timeout=30
+    )
     next(b for b in app.button if b.label == "Save source settings").click().run(timeout=30)
     assert not app.exception and not app.error
     fresh = AppTest.from_file(script).run(timeout=30)
@@ -92,6 +97,9 @@ def test_source_settings_saved_and_reused(setup, tmp_path, monkeypatch):
         next(t for t in fresh.text_input if t.label == "Source/account alias").value == "my-account"
     )
     assert next(s for s in fresh.selectbox if s.label == "Usual export coverage").value == "full"
+    assert (
+        next(t for t in fresh.text_input if t.label.startswith("Timezone for")).value == "unknown"
+    )
     assert not fresh.exception and not fresh.error
     assert any("Synthetic acceptance configuration" in w.value for w in fresh.warning)
 

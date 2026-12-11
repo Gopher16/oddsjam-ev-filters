@@ -9,6 +9,7 @@ from oddsjam_ev.dashboard import charts, queries
 from oddsjam_ev.dashboard.labels import (
     DIMENSIONS,
     PRODUCTS,
+    band_order,
     money,
     percent,
     pretty,
@@ -166,7 +167,10 @@ def sidebar_signal_filters(run, mode, product):
     )
     predicates = queue.predicate_json.map(json.loads)
     for dimension in queries.DIMENSIONS:
-        values = sorted({str(p[dimension]) for p in predicates if dimension in p})
+        values = sorted(
+            {str(p[dimension]) for p in predicates if dimension in p},
+            key=band_order if dimension == "advertised_ev_band" else None,
+        )
         key = "filter_signal_" + dimension
         if key in st.session_state:
             st.session_state[key] = [v for v in st.session_state[key] if v in values]

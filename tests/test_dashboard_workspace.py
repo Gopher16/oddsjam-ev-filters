@@ -226,6 +226,19 @@ def test_chart_sources_match_cohorts_and_all_notebook_specs_validate():
         assert chart is not None
         spec = chart.to_dict()
         assert spec.get("$schema")
+    sample = co.query("view == 'ev_bucket'").iloc[[0] * 4].reset_index(drop=True)
+    sample["category_json"] = [
+        json.dumps({"ev_bucket": value})
+        for value in ("[10, inf)", "[2.5, 10)", "[-inf, 0)", "[0, 2.5)")
+    ]
+    sample["execution_status"] = "real_money"
+    band_spec = charts.bucket_panel(sample).to_dict()
+    assert band_spec["vconcat"][0]["encoding"]["x"]["sort"] == [
+        "Below 0%",
+        "0% to under 2.5%",
+        "2.5% to under 10%",
+        "10% and above",
+    ]
     source = review_inputs()
     queue, _ = build_review_queues(*source, ReviewConfig())
     assert charts.evidence_map(queue["records"]).to_dict()["params"]

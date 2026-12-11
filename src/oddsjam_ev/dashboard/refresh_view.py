@@ -58,12 +58,16 @@ def render(config_path: str, artifact_root: Path):
                 namespace = st.text_input(
                     "Source/account alias", value=settings.get("namespace", default_namespace)
                 )
-                timezone = st.text_input(
-                    "Timezone for timestamps without offsets",
-                    value=settings.get(
-                        "timestamp_timezone", default_source.get("timestamp_timezone", "unknown")
-                    ),
-                    help="Timestamp offsets in the CSV are preserved. A timezone cannot safely be inferred for naive timestamps.",
+                timezone = (
+                    st.text_input(
+                        "Timezone for timestamps without offsets",
+                        value=settings.get(
+                            "timestamp_timezone",
+                            default_source.get("timestamp_timezone", "unknown"),
+                        ),
+                        help="Timestamp offsets in the CSV are preserved. A timezone cannot safely be inferred for naive timestamps.",
+                    ).strip()
+                    or "unknown"
                 )
                 scopes = ["unknown", "full", "partial"]
                 scope = st.selectbox(
@@ -127,6 +131,11 @@ def render(config_path: str, artifact_root: Path):
                 st.caption(
                     "Unresolved rows remain unresolved. Analytical exclusions are reported after building; candidate counts are not verified fills. Import time is not export freshness."
                 )
+                effective_at = st.text_input(
+                    "Configuration effective time for review queues (optional)",
+                    key="refresh_effective_" + preview["preview_sha256"],
+                    help="Enter a confirmed ISO timestamp with a timezone offset to include review queues. Configuration sheets still require evidence for baseline settings and lifecycle status.",
+                ).strip()
                 confirmed = st.checkbox(
                     "I reviewed this preview and confirm import and report build",
                     key="refresh_confirmed_" + preview["preview_sha256"],
@@ -135,7 +144,9 @@ def render(config_path: str, artifact_root: Path):
                     "Import and build report",
                     disabled=active or not confirmed or preview["source"]["scope"] == "unknown",
                 ):
-                    job = refresh.create_job(jobs, cfg, staging, preview)
+                    job = refresh.create_job(
+                        jobs, cfg, staging, preview, decision_effective_at=effective_at or None
+                    )
                     st.session_state.refresh_job = job
                     st.session_state.refresh_process = refresh.launch(jobs, job)
                     st.rerun()

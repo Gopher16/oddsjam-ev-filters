@@ -1,13 +1,12 @@
 """Interactive notebook-inspired views over exact published rows and matched cohorts."""
 
 import json
-import re
 
 import altair as alt
 import pandas as pd
 
 from oddsjam_ev.dashboard.decision_queries import TIERS, comparison_frame, title
-from oddsjam_ev.dashboard.labels import pretty
+from oddsjam_ev.dashboard.labels import band_order, pretty
 
 COLORS = ["#55C8B6", "#8AB4FF", "#FFC977", "#EC97AD", "#BEABFA", "#8BD3E6"]
 
@@ -217,11 +216,10 @@ def bucket_panel(frame, *, equal=False):
     if frame.empty:
         return None
 
-    def low(label):
-        matches = re.findall(r"\[(-?\d+(?:\.\d+)?|-inf)", str(label))
-        return tuple(float(v) for v in matches) if matches else (float("inf"),)
-
-    order = sorted(frame.label.unique(), key=low)
+    ordered = frame.category_json.map(
+        lambda v: band_order(next(iter(json.loads(v).values()), None))
+    )
+    order = frame.assign(bucket_order=ordered).sort_values("bucket_order").label.unique().tolist()
     series = []
     for row in frame.to_dict("records"):
         # Both EV and return use the same EV-matched cohort. Closing series is
@@ -421,8 +419,14 @@ def liquidity_heatmap(frame):
         )
         .mark_rect()
         .encode(
-            x=alt.X("ev:N", title="Advertised EV band"),
-            y=alt.Y("liquidity:N", title="Verified USD quote band"),
+            x=alt.X(
+                "ev:N", title="Advertised EV band", sort=sorted(frame.ev.unique(), key=band_order)
+            ),
+            y=alt.Y(
+                "liquidity:N",
+                title="Verified USD quote band",
+                sort=sorted(frame.liquidity.unique(), key=band_order),
+            ),
             color=alt.Color(
                 "ev_matched_roi:Q",
                 title="Matched ROI",

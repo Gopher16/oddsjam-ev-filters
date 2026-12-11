@@ -9,13 +9,14 @@ import uuid
 from dataclasses import asdict
 from pathlib import Path
 
+from oddsjam_ev.analysis.experiment_config import aware
 from oddsjam_ev.io.manifests import writer_lock
 from oddsjam_ev.io.snapshots import materialize_snapshot
 from oddsjam_ev.io.source_csv import fingerprint
 from oddsjam_ev.io.staging import _private_root, confirm_import
 from oddsjam_ev.pipeline.config import PipelineConfig, configuration_bundle
 from oddsjam_ev.pipeline.manifests import atomic_json, code_provenance, load_result
-from oddsjam_ev.pipeline.runner import run_pipeline
+from oddsjam_ev.pipeline.runner import run_pipeline, utc_now
 
 
 def job_path(root: Path, job_id: str) -> Path:
@@ -29,8 +30,21 @@ def job_path(root: Path, job_id: str) -> Path:
     return path
 
 
-def create_job(root: Path, cfg: PipelineConfig, staging: Path, preview: dict) -> str:
+def create_job(
+    root: Path,
+    cfg: PipelineConfig,
+    staging: Path,
+    preview: dict,
+    *,
+    decision_effective_at: str | None = None,
+) -> str:
     """Freeze a reviewed request; no import or processing until explicitly launched."""
+    effective_at = None
+    if decision_effective_at is not None:
+        effective = aware(decision_effective_at)
+        if effective > aware(utc_now()):
+            raise ValueError("Review queue effective time cannot be in the future")
+        effective_at = effective.isoformat()
     job_id = uuid.uuid4().hex
     path = job_path(root, job_id)
     path.mkdir(mode=0o700)
@@ -40,9 +54,9 @@ def create_job(root: Path, cfg: PipelineConfig, staging: Path, preview: dict) ->
         "pipeline": asdict(cfg),
         "research_job": {
             "contract_version": 1,
-            "stages": ["visuals"],
+            "stages": ["queues"] if effective_at else ["visuals"],
             "stage_configs": {},
-            "decision_effective_at": None,
+            "decision_effective_at": effective_at,
         },
         "configuration": configuration_bundle(cfg),
         "code": code_provenance(),

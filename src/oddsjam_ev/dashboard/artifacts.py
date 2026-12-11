@@ -190,7 +190,7 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
     if not ID.fullmatch(run_id):
         raise ValueError("Explicit published run ID required")
     directory = within(root, root / "results" / run_id)
-    for file in ("manifest.json", "report.md"):
+    for file in ("manifest.json", "report.md", "job.json"):
         within(root, directory / file)
     result = load_result(directory)
     spec = result["specification"]
@@ -205,6 +205,8 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
     allowed = required | {"experiments"} | set(spec.get("research_job", {}).get("order", []))
     _require(required <= set(outputs) <= allowed)
     files = {directory / name: _digest(directory / name) for name in ("manifest.json", "report.md")}
+    if "research_job" in spec:
+        files[directory / "job.json"] = _digest(directory / "job.json")
     manifests, tables = {}, {}
     hashes = {}
     for stage, record in outputs.items():
@@ -223,7 +225,11 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
             is_stage_json = name in {
                 "sizing": {"audit.json", "history.json"},
                 "sizing_diagnostics": {"audit.json"},
+                "within_filter_discovery": {"audit.json"},
+                "prioritization": {"audit.json"},
+                "sheets": {"audit.json", "decisions.json"},
                 "visuals": {"audit.json"},
+                "queues": {"audit.json", "review.json"},
             }.get(stage, set())
             if Path(name).name != name or not (name.endswith(".parquet") or is_stage_json):
                 raise ValueError("Unexpected artifact filename")
