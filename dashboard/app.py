@@ -19,9 +19,18 @@ from oddsjam_ev.dashboard.evidence import (
 )
 from oddsjam_ev.dashboard.explanation_artifacts import load_explanations
 from oddsjam_ev.dashboard.labels import PRODUCTS, report_dates
+from oddsjam_ev.dashboard.pages import task_shell
 from oddsjam_ev.dashboard.pages.decision_workspace import sidebar as workspace_sidebar
 from oddsjam_ev.dashboard.pages.workspace import PAGES, sidebar_signal_filters
 from oddsjam_ev.dashboard.queries import MODE_LABELS, MODES, validate_display_contract
+
+
+@st.cache_resource(max_entries=1, show_spinner=False)
+def _workspace_report(root, run_id):
+    """Share one read-only decoded report across connections to the local workspace."""
+    run = load_published_run(root, run_id, omit_unused_tables=True)
+    validate_display_contract(run.tables)
+    return run
 
 
 def main():
@@ -38,8 +47,6 @@ def main():
     </style>""",
         unsafe_allow_html=True,
     )
-    st.title("Betting research")
-    st.caption("Find the next paper study. Review production concerns. Follow the evidence.")
     try:
         cfg = read_dashboard_config(
             Path(os.environ.get("ODDSJAM_DASHBOARD_CONFIG", "configs/dashboard.yaml"))
@@ -47,11 +54,19 @@ def main():
         root = Path(cfg.artifact_root).resolve()
         labels = catalogue_labels(root, cfg.display_timezone)
     except Exception:
+        st.title("Betting research")
         st.session_state.pop("published_run", None)
         st.error(
             "The local report catalogue is unavailable. Check the dashboard configuration; no older report has been substituted."
         )
         return
+    st.session_state.task_shell_enabled = cfg.workspace_shell
+    if cfg.workspace_shell:
+        task_shell.style()
+        st.title("Research workspace")
+    else:
+        st.title("Betting research")
+        st.caption("Find the next paper study. Review production concerns. Follow the evidence.")
     if "selected_run" not in st.session_state:
         st.session_state.selected_run = next(iter(labels), None)
     if cfg.refresh_pipeline_config:
@@ -70,6 +85,8 @@ def main():
         key="selected_run",
     )
     if st.session_state.get("last_selection") != selected:
+        if cfg.workspace_shell and "last_selection" in st.session_state:
+            task_shell.clear_report_selection()
         st.session_state.pop("published_run", None)
         for key in list(st.session_state):
             if key.startswith(("filter_", "evidence_term_", "explanation_")) or key in {
@@ -84,8 +101,11 @@ def main():
         st.session_state.pop("published_run", None)
         try:
             with st.spinner("Checking report integrity…"):
-                run = load_published_run(root, selected)
-                validate_display_contract(run.tables)
+                if cfg.workspace_shell:
+                    run = _workspace_report(root, selected)
+                else:
+                    run = load_published_run(root, selected)
+                    validate_display_contract(run.tables)
                 st.session_state.published_run = run
         except Exception:
             st.error(
@@ -104,6 +124,8 @@ def main():
         run.verify()
     except Exception:
         st.session_state.pop("published_run", None)
+        if cfg.workspace_shell:
+            _workspace_report.clear(root, selected)
         st.error(
             "The published files changed or are no longer verifiable. Cached results were cleared. Review the files, then explicitly reopen the report."
         )
@@ -184,18 +206,21 @@ def main():
         st.error(
             "Explanatory publications could not be verified. Cached model views were cleared; no fallback model or training was used."
         )
-    dates = report_dates(run, cfg.display_timezone)
-    with st.expander("Source snapshot & scope"):
-        a, b, c = st.columns(3)
-        a.caption("ANALYSIS CUTOFF")
-        a.write(dates["Analysis cutoff"])
-        b.caption("DATA LAST RECEIVED")
-        b.write(dates["Data last received"])
-        c.caption("EXPORT DATE")
-        c.write(dates["Export date"])
-    if st.session_state.get("page") not in [None, *PAGES]:
-        st.session_state.pop("page", None)
-    page = st.sidebar.selectbox("Explore", list(PAGES), key="page")
+    if cfg.workspace_shell:
+        page = task_shell.navigation(PAGES)
+    else:
+        dates = report_dates(run, cfg.display_timezone)
+        with st.expander("Source snapshot & scope"):
+            a, b, c = st.columns(3)
+            a.caption("ANALYSIS CUTOFF")
+            a.write(dates["Analysis cutoff"])
+            b.caption("DATA LAST RECEIVED")
+            b.write(dates["Data last received"])
+            c.caption("EXPORT DATE")
+            c.write(dates["Export date"])
+        if st.session_state.get("page") not in [None, *PAGES]:
+            st.session_state.pop("page", None)
+        page = st.sidebar.selectbox("Explore", list(PAGES), key="page")
     st.sidebar.divider()
     mode = st.sidebar.selectbox(
         "Funding",
@@ -210,9 +235,10 @@ def main():
         format_func=lambda p: "All products" if p == "all" else PRODUCTS.get(p, p),
         key="filter_product",
     )
-    st.sidebar.caption(
-        "All-data browsing keeps each signal’s funding and product label. Paper returns remain hypothetical; no blended ROI is calculated."
-    )
+    if not cfg.workspace_shell:
+        st.sidebar.caption(
+            "All-data browsing keeps each signal’s funding and product label. Paper returns remain hypothetical; no blended ROI is calculated."
+        )
     st.sidebar.number_input(
         "Minimum analyzed wagers",
         min_value=1,
@@ -222,16 +248,24 @@ def main():
         key="filter_min_wagers",
         help="Display threshold for signal and saved-filter cohorts, not a statistical validation gate.",
     )
+    controls = st.sidebar.expander("Refine scope") if cfg.workspace_shell else None
     if st.session_state.get("decision_workspace") is not None:
-        workspace_sidebar(st.session_state.decision_workspace, run)
+        workspace_sidebar(st.session_state.decision_workspace, run, controls=controls)
     else:
-        sidebar_signal_filters(run, mode, st.session_state.get("filter_product", "all"))
+        sidebar_signal_filters(
+            run, mode, st.session_state.get("filter_product", "all"), controls=controls
+        )
     st.sidebar.caption(
         "Read-only historical research. No filters, tests or trades are changed here."
     )
     try:
         st.session_state.table_ordinal = 0
-        PAGES[page](run, mode, min(cfg.max_display_rows, 20))
+        if cfg.workspace_shell:
+            task_shell.source_scope(run, cfg.display_timezone, mode, labels[selected])
+        if page == task_shell.START:
+            task_shell.start()
+        else:
+            PAGES[page](run, mode, min(cfg.max_display_rows, 20))
         if page == "Evidence & methodology":
             with st.expander("Technical details · local processing attempts"):
                 st.caption(

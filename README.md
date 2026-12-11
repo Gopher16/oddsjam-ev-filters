@@ -31,6 +31,8 @@ poetry run streamlit run dashboard/app.py
 ```
 
 The default configuration is [configs/dashboard.yaml](configs/dashboard.yaml).
+See the [task-oriented workspace](docs/DASHBOARD_WORKSPACE.md) for the opt-in
+navigation and review steps.
 An installation without the private publications will display an unavailable or
 empty state; it does not include a public historical dataset. See the
 [analyst build instructions](docs/guides/ANALYST.md#build-a-research-report) to publish

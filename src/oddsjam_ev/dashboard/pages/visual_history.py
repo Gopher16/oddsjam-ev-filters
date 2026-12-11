@@ -39,6 +39,9 @@ def population_panels(rows, builder):
 
 
 def render(workspace):
+    from oddsjam_ev.dashboard.pages.task_shell import evidence_table
+
+    task_shell = st.session_state.get("task_shell_enabled")
     st.subheader("Explore the recorded history")
     st.caption(
         "Descriptive diagnostics, separate from prioritized research ideas. Each population keeps its own economics. Charts use exact published cohorts; selectors do not construct new intersections."
@@ -221,10 +224,11 @@ def render(workspace):
         )
     with st.expander("Accessible chart data & coverage"):
         if not rows.empty:
-            st.dataframe(
-                rows.drop(columns=[c for c in rows if c.endswith("_id")], errors="ignore"),
-                hide_index=True,
-            )
+            frame = rows.drop(columns=[c for c in rows if c.endswith("_id")], errors="ignore")
+            if task_shell:
+                evidence_table(frame, 50)
+            else:
+                st.dataframe(frame, hide_index=True)
             st.download_button(
                 "Download displayed chart data",
                 rows.to_csv(index=False),
@@ -233,20 +237,21 @@ def render(workspace):
                 on_click="ignore",
                 key="diagnostic_download",
             )
-        st.dataframe(
-            readiness[
-                [
-                    "execution_status",
-                    "product",
-                    "status",
-                    "supported_candidates",
-                    "denominator_candidates",
-                    "coverage_rate",
-                    "remediation",
-                ]
-            ],
-            hide_index=True,
-        )
+        coverage = readiness[
+            [
+                "execution_status",
+                "product",
+                "status",
+                "supported_candidates",
+                "denominator_candidates",
+                "coverage_rate",
+                "remediation",
+            ]
+        ]
+        if task_shell:
+            evidence_table(coverage, 50)
+        else:
+            st.dataframe(coverage, hide_index=True)
         st.caption(
             "Chart readiness concerns source availability; it is not statistical validation."
         )
@@ -255,7 +260,7 @@ def render(workspace):
 def history(run, mode, limit):
     from oddsjam_ev.dashboard.pages.workspace import signals
 
-    st.header("Explore history")
+    st.header("Investigate" if st.session_state.get("task_shell_enabled") else "Explore history")
     a, b = st.tabs(["Interactive diagnostics", "Legacy descriptive slices"])
     with a:
         render(

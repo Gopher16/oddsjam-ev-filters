@@ -170,3 +170,13 @@ and the [acceptance budgets](workspace-design.md#owner-acceptance-budgets) are
 accepted for the R12 direction. The browser and workload targets remain R12
 verification gates. [PR #45](https://github.com/Gopher16/oddsjam-ev-filters/pull/45)
 awaits final CI and merge verification.
+
+## 2026-12-11 — R12 task shell and reversible rollout
+
+R11 merged and its main CI passed. R12 implements the accepted Streamlit
+design behind a local `workspace_shell` flag. Retaining the old shell keeps
+a straightforward rollback with the same report. Browser measurements led
+to retaining one decoded report across local connections and releasing unused
+copies after validation. File hashes, publication contracts and existing
+research semantics are preserved. R13 retains chart reconciliation. See the
+[R12 plan](pr-plans/R12.md) and [draft PR #46](https://github.com/Gopher16/oddsjam-ev-filters/pull/46).

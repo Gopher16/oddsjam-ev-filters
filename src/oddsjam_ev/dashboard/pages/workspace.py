@@ -146,14 +146,15 @@ def _signal_sections(frame, *, loss=False):
             _card(row, loss=loss)
 
 
-def sidebar_signal_filters(run, mode, product):
+def sidebar_signal_filters(run, mode, product, *, controls=None):
     """Place simultaneous signal controls beside funding/product selections."""
+    surface = st.sidebar if controls is None else controls
     registry = {
         f["id"]: f["name"]
         for f in run.manifests["canonical"]["specification"]["filter_registry"]["filters"]
     }
     available = set(run.tables["atlas"]["filter_segment_diagnostics"].filter_id)
-    st.sidebar.selectbox(
+    surface.selectbox(
         "Filter",
         ["all", *sorted(k for k in registry if k in available)],
         format_func=lambda v: "All saved filters" if v == "all" else registry[v],
@@ -161,8 +162,8 @@ def sidebar_signal_filters(run, mode, product):
     )
     queue = selected_queue(run, mode, product)
     selections = {}
-    st.sidebar.subheader("Signal filters")
-    st.sidebar.caption(
+    surface.subheader("Signal filters")
+    surface.caption(
         "Combine fields with AND; multiple choices in one field use OR. Empty means all."
     )
     predicates = queue.predicate_json.map(json.loads)
@@ -174,13 +175,14 @@ def sidebar_signal_filters(run, mode, product):
         key = "filter_signal_" + dimension
         if key in st.session_state:
             st.session_state[key] = [v for v in st.session_state[key] if v in values]
-        selections[dimension] = st.sidebar.multiselect(
+        selections[dimension] = surface.multiselect(
             DIMENSIONS[dimension],
             values,
             format_func=lambda v, d=dimension: pretty(v, d),
             key=key,
         )
-    st.sidebar.button("Reset signal filters", on_click=_reset_signal_filters)
+    if controls is None:
+        surface.button("Reset signal filters", on_click=_reset_signal_filters)
 
 
 def signals(run, mode, limit):
