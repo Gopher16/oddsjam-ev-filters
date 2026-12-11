@@ -181,9 +181,9 @@ def render(workspace):
                 "liquidity_ev_summary": "liquidity_ev",
                 "time_to_event_summary": "time_to_event_bucket",
             }[chart_id]
-            rows = rows.loc[
-                rows.view.eq(view) & ~rows.category_json.str.contains("<unavailable>", regex=False)
-            ]
+            rows = rows.loc[rows.view.eq(view)]
+            if not (enhanced and view == "ev_bucket"):
+                rows = rows.loc[~rows.category_json.str.contains("<unavailable>", regex=False)]
             if chart_id == "liquidity_ev_summary":
                 family = "heatmap"
 

@@ -131,7 +131,9 @@ def cohorts(frame):
     result["population"] = result.execution_status.str.replace("_", " ") + " · " + result["product"]
     result["label"] = result.category_json.map(
         lambda v: " · ".join(
-            pretty(value, {"ev_bucket": "advertised_ev_band"}.get(key, key))
+            "Advertised EV unavailable"
+            if key == "ev_bucket" and value == "<unavailable>"
+            else pretty(value, {"ev_bucket": "advertised_ev_band"}.get(key, key))
             for key, value in json.loads(v).items()
         )
         or "Whole scope"
@@ -475,7 +477,7 @@ def linked_bands(frame, order, *, equal):
                     ),
                 ],
             )
-            .properties(height=230)
+            .properties(name="matched", height=230)
         )
         panels.append(matched)
     totals = data(
@@ -500,9 +502,16 @@ def linked_bands(frame, order, *, equal):
                     alt.Tooltip("reported_profit_usd:Q", title="Reported profit", format="$,.2f"),
                 ],
             )
-            .properties(height=125)
+            .properties(name=metric, height=125)
         )
-    return alt.vconcat(*panels).add_params(pick)
+    return alt.vconcat(
+        *panels,
+        params=[
+            alt.TopLevelSelectionParameter(
+                name=pick.name, select=pick.param.select, views=[panel.name for panel in panels]
+            )
+        ],
+    )
 
 
 def calendar(frame, metric):

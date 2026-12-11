@@ -56,11 +56,13 @@ def test_linked_band_measures_missing_zero_and_no_fake_closing(matched_workspace
         for r in values
         if r["series"] == "Fair closing-reference EV estimate"
     )
-    assert all(row["label"] != "EV not recorded" for row in values)
+    assert all(row["label"] != "Advertised EV unavailable" for row in values)
     totals = (
         spec["datasets"][volume["data"]["name"]] if "datasets" in spec else volume["data"]["values"]
     )
-    assert any(r["reported_profit_usd"] == 0 and r["eligible_count"] == 1 for r in totals)
+    unavailable = next(r for r in totals if r["label"] == "Advertised EV unavailable")
+    assert unavailable["reported_profit_usd"] == 0
+    assert unavailable["eligible_count"] == 1
     assert profits["encoding"]["y"]["field"] == "reported_profit_usd"
 
 
