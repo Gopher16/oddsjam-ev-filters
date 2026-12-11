@@ -6,7 +6,10 @@ import streamlit as st
 
 def paper_tests(run, mode, limit):
     """Display frozen definition versions matching the selected report evidence."""
-    st.header("Prospective paper tests")
+    from oddsjam_ev.dashboard.pages.task_shell import evidence_table
+
+    task_shell = st.session_state.get("task_shell_enabled")
+    st.header("Active studies" if task_shell else "Prospective paper tests")
     st.caption(
         "Frozen plans for future paper tracking. Saving a definition does not approve, launch or enroll an experiment."
     )
@@ -68,7 +71,40 @@ def paper_tests(run, mode, limit):
             for e in events
         ]
     )
-    st.dataframe(rows, hide_index=True)
+    if task_shell:
+        running = [e for e in events if statuses.get(e["version_id"]) == "RUNNING"]
+        if report and not running:
+            st.info("No verified running studies match this report and scope.")
+        elif running:
+            observations = report_tables["prospective_observations"]
+            counts = observations.groupby("definition_version_id").size()
+            outstanding = review_rows.loc[~review_rows.review_recorded].sort_values(
+                "scheduled_review_utc"
+            )
+            next_reviews = outstanding.drop_duplicates("definition_version_id").set_index(
+                "definition_version_id"
+            )
+            current_rows = []
+            for event in running:
+                identity = event["version_id"]
+                next_review = "No outstanding review in publication"
+                if identity in next_reviews.index:
+                    row = next_reviews.loc[identity]
+                    next_review = row.scheduled_review_utc + (" · due" if row.review_due else "")
+                current_rows.append(
+                    {
+                        "Study": event["protocol"]["name"],
+                        "Version": event["version"],
+                        "Recorded observations": int(counts.get(identity, 0)),
+                        "Next review (UTC)": next_review,
+                    }
+                )
+            st.caption("Running studies have a verified launch in the linked publication.")
+            evidence_table(pd.DataFrame(current_rows), limit)
+        with st.expander("All definition versions · evidence details"):
+            evidence_table(rows, limit)
+    else:
+        st.dataframe(rows, hide_index=True)
     by_id = {e["version_id"]: e for e in events}
     selected = st.selectbox(
         "Paper definition version",

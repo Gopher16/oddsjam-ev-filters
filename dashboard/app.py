@@ -52,6 +52,7 @@ def main():
             "The local report catalogue is unavailable. Check the dashboard configuration; no older report has been substituted."
         )
         return
+    st.session_state.task_shell_enabled = cfg.workspace_shell
     if cfg.workspace_shell:
         task_shell.style()
         st.title("Research workspace")
@@ -76,6 +77,8 @@ def main():
         key="selected_run",
     )
     if st.session_state.get("last_selection") != selected:
+        if cfg.workspace_shell and "last_selection" in st.session_state:
+            task_shell.clear_report_selection()
         st.session_state.pop("published_run", None)
         for key in list(st.session_state):
             if key.startswith(("filter_", "evidence_term_", "explanation_")) or key in {
@@ -219,9 +222,10 @@ def main():
         format_func=lambda p: "All products" if p == "all" else PRODUCTS.get(p, p),
         key="filter_product",
     )
-    st.sidebar.caption(
-        "All-data browsing keeps each signal’s funding and product label. Paper returns remain hypothetical; no blended ROI is calculated."
-    )
+    if not cfg.workspace_shell:
+        st.sidebar.caption(
+            "All-data browsing keeps each signal’s funding and product label. Paper returns remain hypothetical; no blended ROI is calculated."
+        )
     st.sidebar.number_input(
         "Minimum analyzed wagers",
         min_value=1,
@@ -231,10 +235,13 @@ def main():
         key="filter_min_wagers",
         help="Display threshold for signal and saved-filter cohorts, not a statistical validation gate.",
     )
+    controls = st.sidebar.expander("Refine scope") if cfg.workspace_shell else None
     if st.session_state.get("decision_workspace") is not None:
-        workspace_sidebar(st.session_state.decision_workspace, run)
+        workspace_sidebar(st.session_state.decision_workspace, run, controls=controls)
     else:
-        sidebar_signal_filters(run, mode, st.session_state.get("filter_product", "all"))
+        sidebar_signal_filters(
+            run, mode, st.session_state.get("filter_product", "all"), controls=controls
+        )
     st.sidebar.caption(
         "Read-only historical research. No filters, tests or trades are changed here."
     )

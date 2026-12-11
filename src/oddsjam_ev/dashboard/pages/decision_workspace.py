@@ -36,8 +36,9 @@ def reset():
     )
 
 
-def sidebar(workspace, run):
+def sidebar(workspace, run, *, controls=None):
     """One shared selector set; no data-dependent fitting or hidden intersections."""
+    surface = st.sidebar if controls is None else controls
     records = workspace["queues"]["records"] if workspace else []
     registry = {
         f["id"]: f["name"]
@@ -46,7 +47,7 @@ def sidebar(workspace, run):
     explanation_page = st.session_state.get("page") == "Explain returns"
     source = workspace["visuals"]["visual_candidates"] if workspace and explanation_page else None
     selected_saved = st.session_state.get("filter_signal_saved", "all")
-    st.sidebar.selectbox(
+    surface.selectbox(
         "Saved filter",
         [
             "all",
@@ -71,7 +72,7 @@ def sidebar(workspace, run):
         format_func=lambda v: "All saved filters" if v == "all" else registry.get(v, v),
         key="filter_signal_saved",
     )
-    st.sidebar.caption(
+    surface.caption(
         "Recorded-wager selection: AND across fields, OR within. Model and background stay fixed. Empty means all."
         if explanation_page
         else "AND across fields · OR within a field. Only exact published slices qualify; empty means all."
@@ -86,13 +87,13 @@ def sidebar(workspace, run):
                 options = {v for v in options if v.startswith("[") and v.endswith(")")}
         options |= set(st.session_state.get("filter_signal_" + field, []))
         options = sorted(options, key=band_order if field == "advertised_ev_band" else None)
-        st.sidebar.multiselect(
+        surface.multiselect(
             label,
             options,
             format_func=lambda v, d=field: pretty(v, d),
             key="filter_signal_" + field,
         )
-    with st.sidebar.expander("Evidence & configuration"):
+    with surface.expander("Evidence & configuration"):
         st.multiselect(
             "Evidence tier", list(TIERS), format_func=TIERS.get, key="filter_workspace_tiers"
         )
@@ -107,7 +108,8 @@ def sidebar(workspace, run):
             ["PROD", "TEST", "retired", "unknown"],
             key="filter_workspace_lifecycle",
         )
-    st.sidebar.button("Reset signal filters", on_click=reset)
+    if controls is None:
+        surface.button("Reset signal filters", on_click=reset)
 
 
 def scope():
@@ -158,9 +160,15 @@ def card(record):
             + ("Setup unresolved" if record["setup_status"] == "blocked" else "Setup review ready")
         )
         sub = record["historical_economics"]["subgroup"]
-        a, b = st.columns(2)
-        a.metric("Stake-weighted ROI", percent(sub["weighted_roi"]))
-        b.metric("Equal-stake return", percent(sub["equal_stake_return"]))
+        if st.session_state.get("task_shell_enabled"):
+            st.write(
+                f"Stake-weighted ROI {percent(sub['weighted_roi'])} · "
+                f"Equal-stake return {percent(sub['equal_stake_return'])}"
+            )
+        else:
+            a, b = st.columns(2)
+            a.metric("Stake-weighted ROI", percent(sub["weighted_roi"]))
+            b.metric("Equal-stake return", percent(sub["equal_stake_return"]))
         c = record["rank_components"]
         st.caption(
             f"{sub['eligible_count']:,} wagers · ≥{c['minimum_arm_event_groups']:,} events per arm · published priority {record['presentation_order']}"
@@ -183,6 +191,8 @@ def details(records, workspace):
     if "decision_selected" not in st.session_state and deep in ids:
         st.session_state.decision_selected = deep
     elif deep and deep not in ids:
+        if st.session_state.get("task_shell_enabled"):
+            st.session_state.pop("decision_selected", None)
         st.info(
             "The linked idea is outside the selected evidence scope. Clear selectors to inspect it; no other idea is substituted."
         )
@@ -378,9 +388,14 @@ def details(records, workspace):
 
 
 def overview(run, mode, limit, *, queue=None):
+    from oddsjam_ev.dashboard.pages.task_shell import evidence_table
+
     workspace = st.session_state.get("decision_workspace")
+    task_shell = st.session_state.get("task_shell_enabled")
     st.header(
-        "Next tests & production review"
+        "Compare hypotheses"
+        if task_shell and queue == "opportunities"
+        else "Next tests & production review"
         if queue is None
         else "Ideas to test"
         if queue == "opportunities"
@@ -431,6 +446,8 @@ def overview(run, mode, limit, *, queue=None):
         f"{len(records):,} / {total:,} published ideas in scope · original ranking preserved · no pooled paper/real-money ROI"
     )
     if not records:
+        if task_shell and st.query_params.get("candidate"):
+            st.info("The linked idea is outside this report's current evidence scope.")
         st.info(
             "No published ideas match these selectors. Clear a field or publish the missing intersection; broader summaries are not substituted."
         )
@@ -464,6 +481,24 @@ def overview(run, mode, limit, *, queue=None):
             production(records)
     elif queue == "production_changes":
         production(records)
+    elif task_shell:
+        heads = visible_headlines(records, queue, limit=3)
+        if not heads:
+            st.info(
+                "No published headline hypotheses qualify in this scope. Inspect the available ideas below."
+            )
+        else:
+            choices = {row["candidate_id"]: title(row) for row in heads}
+            for column, row in zip(st.columns(len(heads)), heads, strict=True):
+                with column:
+                    card(row)
+            for pair in workspace["queues"]["overlap"]:
+                left, right = pair["left_candidate_id"], pair["right_candidate_id"]
+                if left in choices and right in choices:
+                    st.caption(
+                        f"{choices[left]} and {choices[right]} share "
+                        f"{pair['shared_event_proxies']:,} recorded event proxies."
+                    )
     else:
         for row in visible_headlines(records, queue):
             card(row)
@@ -498,24 +533,29 @@ def overview(run, mode, limit, *, queue=None):
     else:
         st.info("No support-qualified contrasts are available to plot in this scope.")
     details(records, workspace)
-    with st.expander("All published ideas in scope · accessible evidence table"):
-        st.dataframe(
-            pd.DataFrame(
-                [
-                    {
-                        "Idea": title(r),
-                        "Queue": r["queue"],
-                        "Evidence": TIERS[r["evidence_tier"]],
-                        "Published order": r["presentation_order"],
-                        "Setup": r["setup_status"],
-                        "Historical funding": r["execution_status"],
-                        "Product": r["product"],
-                    }
-                    for r in records
-                ]
-            ),
-            hide_index=True,
+    with st.expander(
+        "Published ideas · evidence details"
+        if task_shell
+        else "All published ideas in scope · accessible evidence table"
+    ):
+        frame = pd.DataFrame(
+            [
+                {
+                    "Idea": title(r),
+                    "Queue": r["queue"],
+                    "Evidence": TIERS[r["evidence_tier"]],
+                    "Published order": r["presentation_order"],
+                    "Setup": r["setup_status"],
+                    "Historical funding": r["execution_status"],
+                    "Product": r["product"],
+                }
+                for r in records
+            ]
         )
+        if task_shell:
+            evidence_table(frame, limit)
+        else:
+            st.dataframe(frame, hide_index=True)
 
 
 def production(records):

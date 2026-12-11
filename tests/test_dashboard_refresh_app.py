@@ -14,7 +14,10 @@ def setup(tmp_path):
     return refresh_setup.__wrapped__(tmp_path)
 
 
-def test_empty_catalogue_requires_explicit_activation(setup, tmp_path, monkeypatch):
+@pytest.mark.parametrize("workspace_shell", [False, True])
+def test_empty_catalogue_requires_explicit_activation(
+    setup, tmp_path, monkeypatch, workspace_shell
+):
     import yaml
     from streamlit.testing.v1 import AppTest
 
@@ -31,7 +34,13 @@ def test_empty_catalogue_requires_explicit_activation(setup, tmp_path, monkeypat
     pipeline.write_text(yaml.safe_dump(asdict(cfg)))
     dashboard = tmp_path / "dashboard.yaml"
     dashboard.write_text(
-        yaml.safe_dump({"artifact_root": str(root), "refresh_pipeline_config": str(pipeline)})
+        yaml.safe_dump(
+            {
+                "artifact_root": str(root),
+                "refresh_pipeline_config": str(pipeline),
+                "workspace_shell": workspace_shell,
+            }
+        )
     )
     monkeypatch.setenv("ODDSJAM_DASHBOARD_CONFIG", str(dashboard))
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "dashboard/app.py")).run(
@@ -50,15 +59,18 @@ def test_empty_catalogue_requires_explicit_activation(setup, tmp_path, monkeypat
         app.sidebar.selectbox(key="selected_run").value
         == refresh.status(ui_jobs, job)["outcome"]["run_id"]
     )
+    if workspace_shell:
+        app.button(key="task-Opportunities").click().run(timeout=30)
     queue_notice = next(i.value for i in app.info if "No verified review queue" in i.value)
     assert "did not request a review queue" in queue_notice
     assert "did not request configuration sheets" in queue_notice
     assert "confirmed configuration effective time" in queue_notice
 
     app.number_input(key="filter_min_wagers").set_value(1).run(timeout=30)
-    next(s for s in app.sidebar.selectbox if s.label == "Explore").select("Explore history").run(
-        timeout=30
-    )
+    if workspace_shell:
+        app.button(key="task-Explore history").click().run(timeout=30)
+    else:
+        app.sidebar.selectbox(key="page").select("Explore history").run(timeout=30)
     assert not app.exception and not app.error
     assert (
         app.get("plotly_chart") or app.get("arrow_vega_lite_chart") or app.get("vega_lite_chart")
