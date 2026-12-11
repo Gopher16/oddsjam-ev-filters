@@ -11,7 +11,7 @@ from oddsjam_ev.dashboard.artifacts import (
     operational_attempts,
     read_dashboard_config,
 )
-from oddsjam_ev.dashboard.decision_artifacts import load_workspace
+from oddsjam_ev.dashboard.decision_artifacts import load_visual_workspace, load_workspace
 from oddsjam_ev.dashboard.evidence import (
     load_decision_sheets,
     load_evidence,
@@ -52,12 +52,19 @@ def main():
             "The local report catalogue is unavailable. Check the dashboard configuration; no older report has been substituted."
         )
         return
+    if "selected_run" not in st.session_state:
+        st.session_state.selected_run = next(iter(labels), None)
+    if cfg.refresh_pipeline_config:
+        from oddsjam_ev.dashboard.refresh_view import render
+
+        render(cfg.refresh_pipeline_config, root)
+        labels = catalogue_labels(root, cfg.display_timezone)
     st.sidebar.header("Choose your report")
     st.sidebar.caption("Verified publications · generation time is not data freshness.")
     selected = st.sidebar.selectbox(
         "Research report",
         list(labels),
-        index=0 if labels else None,
+        index=None,
         placeholder="No published reports",
         format_func=lambda i: labels.get(i, i),
         key="selected_run",
@@ -147,6 +154,13 @@ def main():
     except Exception:
         st.error(
             "Configuration sheets could not be verified. They were cleared; no baseline or lifecycle evidence was substituted."
+        )
+    st.session_state.pop("visual_workspace", None)
+    try:
+        st.session_state.visual_workspace = load_visual_workspace(run)
+    except Exception:
+        st.error(
+            "Visual diagnostics could not be verified. No other report's charts were substituted."
         )
     old_workspace = st.session_state.pop("decision_workspace", None)
     try:

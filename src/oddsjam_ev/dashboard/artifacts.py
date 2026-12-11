@@ -17,6 +17,7 @@ from oddsjam_ev.io.experiment_reports import load_experiment_report
 from oddsjam_ev.io.manifests import verify_bytes
 from oddsjam_ev.io.recommendations import load_recommendations
 from oddsjam_ev.io.source_csv import fingerprint
+from oddsjam_ev.pipeline import research_jobs
 from oddsjam_ev.pipeline.manifests import load_result
 
 LOADERS = {
@@ -33,6 +34,7 @@ ID = re.compile(r"[0-9a-f]{64}\Z")
 class DashboardConfig:
     """Trusted local configuration; the UI does not accept arbitrary filesystem paths."""
 
+    refresh_pipeline_config: str | None = None
     artifact_root: str = "data/processed/weekly_research"
     max_display_rows: int = 200
     min_analyzed_wagers: int = 100
@@ -50,6 +52,10 @@ class DashboardConfig:
     def __post_init__(self):
         from zoneinfo import ZoneInfo
 
+        if self.refresh_pipeline_config is not None and (
+            not isinstance(self.refresh_pipeline_config, str) or not self.refresh_pipeline_config
+        ):
+            raise ValueError("Explicit local refresh pipeline configuration required")
         ZoneInfo(self.display_timezone)
         if self.lifecycle_report_publication is not None and (
             not isinstance(self.lifecycle_report_publication, str)
@@ -184,7 +190,7 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
     if not ID.fullmatch(run_id):
         raise ValueError("Explicit published run ID required")
     directory = within(root, root / "results" / run_id)
-    for file in ("manifest.json", "report.md"):
+    for file in ("manifest.json", "report.md", "job.json"):
         within(root, directory / file)
     result = load_result(directory)
     spec = result["specification"]
@@ -195,14 +201,12 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
     _require(isinstance(spec["freshness"]["sources"], list))
     _require(isinstance(spec["source_diagnostics"], list) and isinstance(spec["code"], dict))
     outputs = result["outputs"]
-    _require(
-        set(outputs)
-        in (
-            {"canonical", "atlas", "discovery", "recommendations"},
-            {"canonical", "atlas", "discovery", "recommendations", "experiments"},
-        )
-    )
+    required = {"canonical", "atlas", "discovery", "recommendations"}
+    allowed = required | {"experiments"} | set(spec.get("research_job", {}).get("order", []))
+    _require(required <= set(outputs) <= allowed)
     files = {directory / name: _digest(directory / name) for name in ("manifest.json", "report.md")}
+    if "research_job" in spec:
+        files[directory / "job.json"] = _digest(directory / "job.json")
     manifests, tables = {}, {}
     hashes = {}
     for stage, record in outputs.items():
@@ -218,12 +222,23 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
         files[manifest_path] = record["manifest_sha256"]
         hashes[stage] = record["manifest_sha256"]
         for name, digest in manifest["output_sha256"].items():
-            if Path(name).name != name or not name.endswith(".parquet"):
+            is_stage_json = name in {
+                "sizing": {"audit.json", "history.json"},
+                "sizing_diagnostics": {"audit.json"},
+                "within_filter_discovery": {"audit.json"},
+                "prioritization": {"audit.json"},
+                "sheets": {"audit.json", "decisions.json"},
+                "visuals": {"audit.json"},
+                "queues": {"audit.json", "review.json"},
+            }.get(stage, set())
+            if Path(name).name != name or not (name.endswith(".parquet") or is_stage_json):
                 raise ValueError("Unexpected artifact filename")
             file = within(root, path / name)
             verify_bytes(file, digest)
             files[file] = digest
-        tables[stage] = LOADERS[stage](path)
+        tables[stage] = (
+            LOADERS[stage](path) if stage in LOADERS else research_jobs.load_stage(stage, path)
+        )
         manifests[stage] = manifest
     c, a, d, r = (manifests[n] for n in ("canonical", "atlas", "discovery", "recommendations"))
     ingestion = c["specification"]["ingestion_manifest"]
@@ -261,6 +276,9 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
         }
     )
     for stage, stage_tables in tables.items():
+        # Research stages are verified against their own contracts by load_stage.
+        if stage not in {"canonical", "atlas", "discovery", "recommendations", "experiments"}:
+            continue
         version_column = {
             "canonical": "canonical_contract_version",
             "atlas": "atlas_contract_version",

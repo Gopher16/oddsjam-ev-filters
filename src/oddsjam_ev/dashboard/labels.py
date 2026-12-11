@@ -2,6 +2,7 @@
 
 import json
 import math
+from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -57,6 +58,19 @@ REASONS = {
     "outcome_values_as_of_unverified": "Historical result versions have not been verified.",
     "evidence_source_reference_missing": "Supporting chronology evidence has not been supplied.",
 }
+
+
+def band_order(value):
+    """Sort published interval bounds numerically, with non-interval labels last."""
+    text = str(value)
+    if text.startswith("[") and text.endswith(")"):
+        try:
+            low, high = (Decimal(bound.strip()) for bound in text[1:-1].split(","))
+            if low < high:
+                return (0, low, high, text)
+        except (ValueError, InvalidOperation):
+            pass
+    return (1, 0, 0, text)
 
 
 def pretty(value, dimension=None):

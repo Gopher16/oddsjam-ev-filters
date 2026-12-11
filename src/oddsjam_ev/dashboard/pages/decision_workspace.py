@@ -16,7 +16,7 @@ from oddsjam_ev.dashboard.decision_queries import (
     title,
     visible_headlines,
 )
-from oddsjam_ev.dashboard.labels import PRODUCTS, percent, pretty
+from oddsjam_ev.dashboard.labels import PRODUCTS, band_order, percent, pretty
 
 
 def reset():
@@ -85,7 +85,7 @@ def sidebar(workspace, run):
                 options |= set(run.tables["atlas"]["wager_dimensions"][field].dropna().astype(str))
                 options = {v for v in options if v.startswith("[") and v.endswith(")")}
         options |= set(st.session_state.get("filter_signal_" + field, []))
-        options = sorted(options)
+        options = sorted(options, key=band_order if field == "advertised_ev_band" else None)
         st.sidebar.multiselect(
             label,
             options,
@@ -387,9 +387,34 @@ def overview(run, mode, limit, *, queue=None):
         else "Production concerns"
     )
     if workspace is None:
-        st.info(
-            "No verified review queue is linked to this report. Publish and attach matching queue/visual artifacts; descriptive history is available in Explore history and is not substituted as a shortlist."
+        job = run.result.get("job_manifest", {})
+        receipts = job.get("receipts", {})
+        queue_receipt = receipts.get("queues", {})
+        queue_state = queue_receipt.get("state")
+        sheets_receipt = receipts.get("sheets", {})
+        notice = ["No verified review queue is linked to this report."]
+        if queue_state == "not_requested":
+            notice.append("The saved build did not request a review queue.")
+        elif queue_state == "blocked":
+            reasons = ", ".join(queue_receipt["reasons"])
+            notice.append(f"The saved build recorded these queue blockers: {reasons}.")
+        if not st.session_state.get("decision_sheet_snapshot"):
+            if sheets_receipt.get("state") == "not_requested":
+                notice.append("The saved build did not request configuration sheets.")
+            elif sheets_receipt.get("state") == "blocked":
+                reasons = ", ".join(sheets_receipt["reasons"])
+                notice.append(
+                    f"The saved build recorded these configuration sheet blockers: {reasons}."
+                )
+        effective_at = job.get("request", {}).get("decision_effective_at")
+        if queue_state in {"not_requested", "blocked"} and not effective_at:
+            notice.append(
+                "A queue-enabled build requires a confirmed configuration effective time."
+            )
+        notice.append(
+            "A verified queue requires discovery, prioritization, configuration sheets, and visual diagnostics for this report."
         )
+        st.info(" ".join(notice))
         return
     records = selected_records(workspace)
     total = len(workspace["queues"]["records"])

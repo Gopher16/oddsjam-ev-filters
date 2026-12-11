@@ -62,6 +62,25 @@ def test_missing_and_incomplete_reports_do_not_load_fallback(dashboard_run, tmp_
     assert any("No published results" in x.value for x in absent.info)
 
 
+def test_unrelated_configuration_sheet_pin_does_not_error(dashboard_run, tmp_path, monkeypatch):
+    root, _ = dashboard_run
+    config = tmp_path / "dashboard.yaml"
+    config.write_text(
+        yaml.safe_dump(
+            {
+                "artifact_root": str(root),
+                "evidence_root": str(tmp_path),
+                "decision_records_publication": "missing-sheets-for-another-report",
+            }
+        )
+    )
+    monkeypatch.setenv("ODDSJAM_DASHBOARD_CONFIG", str(config))
+    app = AppTest.from_file(str(APP)).run(timeout=30)
+    assert not app.exception and not app.error
+    assert app.session_state["decision_sheet_snapshot"] is None
+    assert app.session_state["decision_workspace"] is None
+
+
 def test_simultaneous_signal_controls_and_reset(dashboard_run, tmp_path, monkeypatch):
     app = app_for(dashboard_run[0], tmp_path, monkeypatch)
     app.sidebar.selectbox(key="page").set_value("Explore history").run(timeout=30)

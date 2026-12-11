@@ -3,7 +3,7 @@ evidence.py
 ===============================================================================
 Purpose
 -------
-Read explicitly linked within-filter evidence without rebuilding research.
+Read within-filter evidence pinned to the selected report without rebuilding research.
 
 What this module provides
 -------------------------
@@ -36,8 +36,20 @@ def load_evidence(run, cfg):
     Returns
     -------
     dict or None
-        Verified tables and manifests; None means no configured attachment.
+        Verified tables and manifests, or None when the report has no evidence link.
     """
+    if {"within_filter_discovery", "prioritization"} <= run.tables.keys():
+        manifests = {
+            "discovery": run.manifests["within_filter_discovery"],
+            "prioritization": run.manifests["prioritization"],
+        }
+        return _verified_evidence(
+            run,
+            manifests,
+            run.result["outputs"]["within_filter_discovery"]["manifest_sha256"],
+            run.tables["within_filter_discovery"],
+            run.tables["prioritization"],
+        )
     links = cfg.evidence_publications.get(run.result["run_id"])
     if links is None:
         return None
@@ -49,6 +61,14 @@ def load_evidence(run, cfg):
         for file in manifests[name]["output_sha256"]:
             _require(Path(file).name == file)
             within(root, path / file)
+    family = load_within_filter_discovery(paths["discovery"])
+    priority = load_prioritization(paths["prioritization"])
+    return _verified_evidence(
+        run, manifests, _digest(paths["discovery"] / "manifest.json"), family, priority
+    )
+
+
+def _verified_evidence(run, manifests, discovery_hash, family, priority):
     d, p = (manifests[k]["specification"] for k in ("discovery", "prioritization"))
     _require(d["canonical_bundle_id"] == run.manifests["canonical"]["bundle_id"])
     _require(d["atlas_id"] == run.manifests["atlas"]["atlas_id"])
@@ -57,11 +77,9 @@ def load_evidence(run, cfg):
             d["input_manifest_sha256"][stage] == run.result["outputs"][stage]["manifest_sha256"]
         )
     _require(p["discovery_publication_id"] == manifests["discovery"]["publication_id"])
-    _require(p["discovery_manifest_sha256"] == _digest(paths["discovery"] / "manifest.json"))
+    _require(p["discovery_manifest_sha256"] == discovery_hash)
     _require(p["diagnostics_id"] == d["diagnostics_id"])
     _require(p["diagnostics_manifest_sha256"] == d["input_manifest_sha256"]["diagnostics"])
-    family = load_within_filter_discovery(paths["discovery"])
-    priority = load_prioritization(paths["prioritization"])
     candidates = family["signal_candidates"]
     stats = priority["signal_statistics"]
     _require(set(candidates.candidate_id) == set(stats.candidate_id))
@@ -183,20 +201,26 @@ def load_decision_sheets(run, cfg, evidence):
     Returns
     -------
     dict or None
-        Matching immutable records; None means no configured publication.
+        Matching immutable records, or None when no sheets apply to the report.
     """
     from oddsjam_ev.io.decision_records import load_decisions
 
-    if cfg.decision_records_publication is None:
-        return None
-    root = Path(cfg.evidence_root).resolve()
-    path = within(root, root / cfg.decision_records_publication)
-    for file in ("manifest.json", "decisions.json", "audit.json"):
-        within(root, path / file)
-    publication = load_decisions(path)
-    spec = publication["manifest"]["specification"]
     if evidence is None:
-        return {**publication, "records": []}
+        return None
+    if "sheets" in run.tables:
+        publication = run.tables["sheets"]
+    elif (
+        cfg.decision_records_publication is not None
+        and run.result["run_id"] in cfg.evidence_publications
+    ):
+        root = Path(cfg.evidence_root).resolve()
+        path = within(root, root / cfg.decision_records_publication)
+        for file in ("manifest.json", "decisions.json", "audit.json"):
+            within(root, path / file)
+        publication = load_decisions(path)
+    else:
+        return None
+    spec = publication["manifest"]["specification"]
     _require(spec["canonical_bundle_id"] == run.manifests["canonical"]["bundle_id"])
     for stage in ("canonical", "atlas"):
         _require(

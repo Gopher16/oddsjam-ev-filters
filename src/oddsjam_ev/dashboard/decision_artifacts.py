@@ -11,7 +11,7 @@ from oddsjam_ev.io.visual_diagnostics import load_visual_diagnostics
 
 
 def load_workspace(run, cfg, evidence, decisions, cached=None):
-    """Load explicitly linked queues/charts, rehashing every byte before cached display.
+    """Load queues and charts pinned to a verified report or explicitly linked to it.
 
     Parameters
     ----------
@@ -27,6 +27,17 @@ def load_workspace(run, cfg, evidence, decisions, cached=None):
     dict or None
         Complete workspace or explicit unavailable state; no fallback research.
     """
+    if "queues" in run.tables:
+        _require(evidence is not None and decisions is not None)
+        workspace = load_visual_workspace(run)
+        _require(workspace is not None)
+        manifests = workspace["manifests"]
+        manifests["queues"] = run.manifests["queues"]
+        _verify_queue_inputs(
+            manifests, run.result["outputs"]["visuals"]["manifest_sha256"], evidence, decisions
+        )
+        return {**workspace, "queues": run.tables["queues"]}
+
     links = cfg.workspace_publications.get(run.result["run_id"])
     if links is None:
         return None
@@ -42,7 +53,7 @@ def load_workspace(run, cfg, evidence, decisions, cached=None):
             fingerprint_manifest(evidence["manifests"][s]) for s in ("discovery", "prioritization")
         ),
     )
-    if cached is not None and cached["cache_key"] == key:
+    if cached is not None and cached.get("cache_key") == key:
         for path, digest in cached["expected_files"].items():
             verify_bytes(within(root, path), digest)
         return cached
@@ -54,25 +65,42 @@ def load_workspace(run, cfg, evidence, decisions, cached=None):
         for file, digest in manifests[name]["output_sha256"].items():
             _require(Path(file).name == file)
             expected[within(root, path / file)] = digest
-    q, v = (manifests[k]["specification"] for k in ("queues", "visuals"))
+    _verify_visual_lineage(run, manifests["visuals"])
+    _verify_queue_inputs(
+        manifests, expected[paths["visuals"] / "manifest.json"], evidence, decisions
+    )
+    return {
+        "queues": load_review_queues(paths["queues"]),
+        "visuals": load_visual_diagnostics(paths["visuals"]),
+        "manifests": manifests,
+        "expected_files": expected,
+        "cache_key": key,
+    }
+
+
+def _verify_queue_inputs(manifests, visual_hash, evidence, decisions):
+    q = manifests["queues"]["specification"]
+    _require(q["input_publication_ids"]["visuals"] == manifests["visuals"]["publication_id"])
+    _require(q["input_manifest_sha256"]["visuals"] == visual_hash)
+    for stage in ("discovery", "prioritization", "decisions"):
+        manifest = decisions["manifest"] if stage == "decisions" else evidence["manifests"][stage]
+        _require(q["input_publication_ids"][stage] == manifest["publication_id"])
+        _require(q["input_manifest_sha256"][stage] == fingerprint_manifest(manifest))
+
+
+def _verify_visual_lineage(run, manifest):
+    v = manifest["specification"]
     for stage in ("canonical", "atlas"):
         _require(
             v["source_manifest_sha256"][stage] == run.result["outputs"][stage]["manifest_sha256"]
         )
     _require(v["canonical_bundle_id"] == run.manifests["canonical"]["bundle_id"])
     _require(v["atlas_id"] == run.manifests["atlas"]["atlas_id"])
-    _require(q["input_publication_ids"]["visuals"] == manifests["visuals"]["publication_id"])
-    _require(q["input_manifest_sha256"]["visuals"] == expected[paths["visuals"] / "manifest.json"])
-    for stage in ("discovery", "prioritization", "decisions"):
-        manifest = decisions["manifest"] if stage == "decisions" else evidence["manifests"][stage]
-        _require(q["input_publication_ids"][stage] == manifest["publication_id"])
-        _require(q["input_manifest_sha256"][stage] == fingerprint_manifest(manifest))
-    tables = load_visual_diagnostics(paths["visuals"])
-    queues = load_review_queues(paths["queues"])
-    return {
-        "queues": queues,
-        "visuals": tables,
-        "manifests": manifests,
-        "expected_files": expected,
-        "cache_key": key,
-    }
+
+
+def load_visual_workspace(run):
+    if "visuals" not in run.tables:
+        return None
+    manifest = run.manifests["visuals"]
+    _verify_visual_lineage(run, manifest)
+    return {"visuals": run.tables["visuals"], "manifests": {"visuals": manifest}}
