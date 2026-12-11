@@ -61,6 +61,7 @@ def main():
         )
         return
     st.session_state.task_shell_enabled = cfg.workspace_shell
+    st.session_state.interactive_diagnostics = cfg.interactive_diagnostics
     if cfg.workspace_shell:
         task_shell.style()
         st.title("Research workspace")

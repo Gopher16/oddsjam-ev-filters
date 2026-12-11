@@ -8,6 +8,23 @@ import pandas as pd
 from oddsjam_ev.dashboard.decision_queries import TIERS, comparison_frame, title
 from oddsjam_ev.dashboard.labels import band_order, pretty
 
+GROUP_METRICS = {
+    "reported_profit_usd": "Reported profit (USD)",
+    "stake_weighted_roi": "Stake-weighted ROI",
+    "equal_stake_mean_return": "Equal-stake return",
+}
+COHORT_COVERAGE = [
+    alt.Tooltip("eligible_count:Q", title="Eligible wagers"),
+    alt.Tooltip("event_proxy_groups:Q", title="Eligible event groups"),
+    alt.Tooltip("event_id_coverage_rate:Q", title="Eligible event ID coverage", format=".1%"),
+]
+MATCH_COVERAGE = [
+    alt.Tooltip("ev_matched_count:Q", title="EV-matched wagers"),
+    alt.Tooltip("ev_matched_stake_usd:Q", title="EV-matched stake", format="$,.2f"),
+    alt.Tooltip(
+        "ev_eligible_coverage_rate:Q", title="Share of eligible wagers matched", format=".1%"
+    ),
+]
 COLORS = ["#55C8B6", "#8AB4FF", "#FFC977", "#EC97AD", "#BEABFA", "#8BD3E6"]
 
 
@@ -122,19 +139,36 @@ def cohorts(frame):
     return result
 
 
-def profit_groups(frame, metric):
+def cohort_pick():
+    return alt.selection_point(
+        name="cohort_pick", fields=["cohort_key"], toggle=False, empty=True, clear=False
+    )
+
+
+def profit_groups(frame, metric, *, linked=False):
     frame = cohorts(frame)
     if frame.empty:
         return None
     fmt = "$,.0f" if metric == "reported_profit_usd" else ".1%"
-    source = data(frame, ["label", "population", metric, "eligible_count"])
+    fields = ["label", "population", metric, "eligible_count"]
+    if linked:
+        fields += [
+            "cohort_key",
+            "eligible_stake_usd",
+            "event_proxy_groups",
+            "event_id_coverage_rate",
+            *GROUP_METRICS,
+        ]
+    source = data(frame, list(dict.fromkeys(fields)))
     chart = (
         alt.Chart(source)
         .mark_bar(cornerRadiusEnd=3)
         .encode(
             y=alt.Y("label:N", title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
             x=alt.X(
-                metric + ":Q", title=metric.replace("_", " ").title(), axis=alt.Axis(format=fmt)
+                metric + ":Q",
+                title=GROUP_METRICS[metric] if linked else metric.replace("_", " ").title(),
+                axis=alt.Axis(format=fmt),
             ),
             color=alt.condition(alt.datum[metric] < 0, alt.value(COLORS[3]), alt.value(COLORS[0])),
             tooltip=[
@@ -146,6 +180,25 @@ def profit_groups(frame, metric):
         )
         .properties(height=max(150, min(650, frame.label.nunique() * 24)), width=470)
     )
+    if linked:
+        pick = cohort_pick()
+        chart = chart.encode(
+            opacity=alt.condition(pick, alt.value(1), alt.value(0.25)),
+            tooltip=[
+                "population:N",
+                "label:N",
+                *COHORT_COVERAGE,
+                alt.Tooltip("eligible_stake_usd:Q", title="Eligible stake", format="$,.2f"),
+                *[
+                    alt.Tooltip(
+                        field + ":Q",
+                        title=label,
+                        format="$,.2f" if field == "reported_profit_usd" else ".2%",
+                    )
+                    for field, label in GROUP_METRICS.items()
+                ],
+            ],
+        ).add_params(pick)
     if frame.population.nunique() == 1:
         return chart.properties(width="container")
     return chart.facet(facet=alt.Facet("population:N", title=None), columns=1).resolve_scale(
@@ -153,7 +206,7 @@ def profit_groups(frame, metric):
     )
 
 
-def ev_scatter(frame, *, equal=False):
+def ev_scatter(frame, *, equal=False, linked=False):
     frame = cohorts(frame)
     if frame.empty:
         return None
@@ -167,20 +220,26 @@ def ev_scatter(frame, *, equal=False):
     ].fillna("Whole scope")
     values = pd.concat([frame[x], frame[y]]).dropna()
     lo, hi = min(0.0, values.min()), max(0.0, values.max())
-    base = alt.Chart(
-        data(
-            frame,
-            [
-                "label",
-                "population",
-                x,
-                y,
-                "ev_matched_count",
-                "ev_eligible_coverage_rate",
-                "lifecycle",
-            ],
-        )
-    )
+    fields = [
+        "label",
+        "population",
+        x,
+        y,
+        "ev_matched_count",
+        "ev_eligible_coverage_rate",
+        "lifecycle",
+    ]
+    if linked:
+        frame["return_minus_ev"] = frame[y] - frame[x]
+        fields += [
+            "cohort_key",
+            "return_minus_ev",
+            "eligible_count",
+            "ev_matched_stake_usd",
+            "event_proxy_groups",
+            "event_id_coverage_rate",
+        ]
+    base = alt.Chart(data(frame, fields))
     points = base.mark_point(filled=True, opacity=0.75).encode(
         x=alt.X(x + ":Q", title="Matched advertised EV", axis=alt.Axis(format=".0%")),
         y=alt.Y(
@@ -203,6 +262,29 @@ def ev_scatter(frame, *, equal=False):
     )
     if "lifecycle" in frame:
         points = points.encode(shape=alt.Shape("lifecycle:N", title="Confirmed lifecycle"))
+    if linked:
+        pick = cohort_pick()
+        points = points.encode(
+            opacity=alt.condition(pick, alt.value(0.9), alt.value(0.25)),
+            tooltip=[
+                "label:N",
+                "population:N",
+                *COHORT_COVERAGE,
+                *MATCH_COVERAGE,
+                alt.Tooltip(x + ":Q", title="Matched advertised EV", format=".2%"),
+                alt.Tooltip(
+                    y + ":Q",
+                    title="Matched equal-stake return" if equal else "Matched stake-weighted ROI",
+                    format=".2%",
+                ),
+                alt.Tooltip(
+                    "return_minus_ev:Q",
+                    title="Return minus advertised EV (percentage points)",
+                    format="+.2%",
+                ),
+            ]
+            + (["lifecycle:N"] if "lifecycle" in frame else []),
+        ).add_params(pick)
     identity = (
         alt.Chart(alt.Data(values=[{"x": lo, "y": lo}, {"x": hi, "y": hi}]))
         .mark_line(strokeDash=[4, 4], color="#A7B4C5")
@@ -211,7 +293,33 @@ def ev_scatter(frame, *, equal=False):
     return (points + identity + zero()).properties(height=340).interactive()
 
 
-def bucket_panel(frame, *, equal=False):
+def bucket_values(row, equal):
+    """Pair only published coordinates with identical row eligibility."""
+    joint = row["joint_matched_count"] > 0
+    prefix = "joint" if joint else "ev"
+    return {
+        "basis": "Joint EV and closing" if joint else "Advertised EV matched",
+        "matched_wagers": row[prefix + "_matched_count"],
+        "matched_stake": row[prefix + "_matched_stake_usd"],
+        "matched_coverage": row[prefix + "_eligible_coverage_rate"],
+        "advertised_ev": row[
+            prefix
+            + ("_mean_advertised_ev_fraction" if equal else "_weighted_advertised_ev_fraction")
+        ],
+        "matched_return": row[
+            prefix + ("_matched_equal_stake_return" if equal else "_matched_roi")
+        ],
+        "closing_ev": row[
+            "joint_mean_closing_price_ev_fraction"
+            if equal
+            else "joint_weighted_closing_price_ev_fraction"
+        ]
+        if joint
+        else None,
+    }
+
+
+def bucket_panel(frame, *, equal=False, linked=False):
     frame = cohorts(frame)
     if frame.empty:
         return None
@@ -220,6 +328,8 @@ def bucket_panel(frame, *, equal=False):
         lambda v: band_order(next(iter(json.loads(v).values()), None))
     )
     order = frame.assign(bucket_order=ordered).sort_values("bucket_order").label.unique().tolist()
+    if linked:
+        return linked_bands(frame, order, equal=equal)
     series = []
     for row in frame.to_dict("records"):
         # Both EV and return use the same EV-matched cohort. Closing series is
@@ -305,6 +415,95 @@ def bucket_panel(frame, *, equal=False):
         .properties(height=150)
     )
     return alt.vconcat(top, bottom).resolve_scale(color="independent")
+
+
+def linked_bands(frame, order, *, equal):
+    pick = cohort_pick()
+    rows = []
+    for row in frame.to_dict("records"):
+        matched = bucket_values(row, equal)
+        for label, field in (
+            ("Equal-stake return" if equal else "Stake-weighted ROI", "matched_return"),
+            ("Advertised EV", "advertised_ev"),
+            ("Fair closing-reference EV estimate", "closing_ev"),
+        ):
+            if pd.notna(matched[field]):
+                rows.append(
+                    {
+                        **{
+                            field: row[field]
+                            for field in (
+                                "label",
+                                "population",
+                                "cohort_key",
+                                "eligible_count",
+                                "event_proxy_groups",
+                                "event_id_coverage_rate",
+                            )
+                        },
+                        **matched,
+                        "series": label,
+                        "value": matched[field],
+                    }
+                )
+    band = alt.X("label:N", sort=order, title=None, axis=alt.Axis(labelAngle=-30, labelLimit=155))
+    panels = []
+    if rows:
+        values = pd.DataFrame(rows)
+        matched = (
+            alt.Chart(data(values, values.columns.tolist()))
+            .mark_point(filled=True, size=70)
+            .encode(
+                x=band,
+                xOffset="series:N",
+                y=alt.Y("value:Q", title="Matched return / EV", axis=alt.Axis(format=".0%")),
+                color=alt.Color("series:N", title=None, scale=alt.Scale(range=COLORS)),
+                shape=alt.Shape("basis:N", title="Comparison sample"),
+                opacity=alt.condition(pick, alt.value(0.9), alt.value(0.2)),
+                tooltip=[
+                    "label:N",
+                    "population:N",
+                    "series:N",
+                    alt.Tooltip("value:Q", title="Value", format=".2%"),
+                    "basis:N",
+                    *COHORT_COVERAGE,
+                    alt.Tooltip("matched_wagers:Q", title="Matched wagers"),
+                    alt.Tooltip("matched_stake:Q", title="Matched stake", format="$,.2f"),
+                    alt.Tooltip(
+                        "matched_coverage:Q", title="Share of eligible wagers matched", format=".1%"
+                    ),
+                ],
+            )
+            .add_params(pick)
+            .properties(height=230)
+        )
+        panels.append(matched)
+    totals = data(
+        frame, ["label", "population", "cohort_key", "eligible_count", "reported_profit_usd"]
+    )
+    for metric, title, fmt in (
+        ("eligible_count", "Eligible wagers", ",d"),
+        ("reported_profit_usd", "All-eligible reported profit", "$,.2f"),
+    ):
+        panels.append(
+            alt.Chart(totals)
+            .mark_bar()
+            .encode(
+                x=band,
+                y=alt.Y(metric + ":Q", title=title, axis=alt.Axis(format=fmt), stack=None),
+                opacity=alt.condition(pick, alt.value(0.85), alt.value(0.2)),
+                color=alt.value(COLORS[0]),
+                tooltip=[
+                    "label:N",
+                    "population:N",
+                    alt.Tooltip("eligible_count:Q", title="Eligible wagers"),
+                    alt.Tooltip("reported_profit_usd:Q", title="Reported profit", format="$,.2f"),
+                ],
+            )
+            .add_params(pick)
+            .properties(height=125)
+        )
+    return alt.vconcat(*panels)
 
 
 def calendar(frame, metric):
@@ -406,17 +605,32 @@ def activity(frame, view):
     )
 
 
-def liquidity_heatmap(frame):
+def liquidity_heatmap(frame, *, equal=False, linked=False):
     frame = cohorts(frame)
     if frame.empty:
         return None
     frame["liquidity"] = frame.category_json.map(lambda v: json.loads(v).get("liquidity_bucket"))
     frame["ev"] = frame.category_json.map(lambda v: json.loads(v).get("ev_bucket"))
-    pick = alt.selection_point(name="liquidity_pick", fields=["liquidity", "ev"], empty=True)
+    metric = "ev_matched_equal_stake_return" if equal else "ev_matched_roi"
+    measure = "Matched equal-stake return" if equal else "Matched ROI"
+    pick = (
+        cohort_pick()
+        if linked
+        else alt.selection_point(name="liquidity_pick", fields=["liquidity", "ev"], empty=True)
+    )
+    fields = ["liquidity", "ev", "population", metric, "ev_matched_count"]
+    if linked:
+        fields += [
+            "cohort_key",
+            "eligible_count",
+            "event_proxy_groups",
+            "event_id_coverage_rate",
+            "ev_matched_stake_usd",
+            "ev_eligible_coverage_rate",
+        ]
+    hover = [*COHORT_COVERAGE, *MATCH_COVERAGE] if linked else ["ev_matched_count:Q"]
     heat = (
-        alt.Chart(
-            data(frame, ["liquidity", "ev", "population", "ev_matched_roi", "ev_matched_count"])
-        )
+        alt.Chart(data(frame, fields))
         .mark_rect()
         .encode(
             x=alt.X(
@@ -428,8 +642,8 @@ def liquidity_heatmap(frame):
                 sort=sorted(frame.liquidity.unique(), key=band_order),
             ),
             color=alt.Color(
-                "ev_matched_roi:Q",
-                title="Matched ROI",
+                metric + ":Q",
+                title=measure,
                 scale=alt.Scale(scheme="redblue", domainMid=0),
             ),
             opacity=alt.condition(pick, alt.value(1), alt.value(0.2)),
@@ -437,8 +651,8 @@ def liquidity_heatmap(frame):
                 "population:N",
                 "liquidity:N",
                 "ev:N",
-                "ev_matched_count:Q",
-                alt.Tooltip("ev_matched_roi:Q", format=".2%"),
+                *hover,
+                alt.Tooltip(metric + ":Q", title=measure, format=".2%"),
             ],
         )
         .add_params(pick)
@@ -453,7 +667,7 @@ def liquidity_heatmap(frame):
         alt.Chart(
             data(
                 frame,
-                ["label", "liquidity", "ev", "population", "ev_matched_roi", "ev_matched_count"],
+                ["label", *fields],
             )
         )
         .transform_filter(pick)
@@ -461,15 +675,18 @@ def liquidity_heatmap(frame):
         .encode(
             y=alt.Y("label:N", title="Selected quote / EV cells", axis=alt.Axis(labelLimit=200)),
             x=alt.X(
-                "ev_matched_roi:Q", title="EV-matched ROI", axis=alt.Axis(format=".1%"), stack=None
+                metric + ":Q",
+                title=measure if linked else "EV-matched ROI",
+                axis=alt.Axis(format=".1%"),
+                stack=None,
             ),
             color="population:N",
             yOffset="population:N",
             tooltip=[
                 "label:N",
                 "population:N",
-                "ev_matched_count:Q",
-                alt.Tooltip("ev_matched_roi:Q", format=".2%"),
+                *hover,
+                alt.Tooltip(metric + ":Q", title=measure, format=".2%"),
             ],
         )
         .properties(height=200)
