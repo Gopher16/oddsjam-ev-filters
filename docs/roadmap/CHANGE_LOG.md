@@ -161,3 +161,12 @@ Owner visual acceptance blocks merge; no later roadmap PR is started.
   [ADR-001](../decisions/ADR-001-dashboard-framework.md). Incremental Streamlit
   and the budgets are proposed. Owner walkthrough and agreement remain pending
   in [R11](pr-plans/R11.md) and [draft PR #45](https://github.com/Gopher16/oddsjam-ev-filters/pull/45).
+
+### R11 owner walkthrough completed
+
+The owner reviewed the task screens and blocked-report example and authorized
+merge if the walkthrough checked out. [ADR-001](../decisions/ADR-001-dashboard-framework.md)
+and the [acceptance budgets](workspace-design.md#owner-acceptance-budgets) are
+accepted for the R12 direction. The browser and workload targets remain R12
+verification gates. [PR #45](https://github.com/Gopher16/oddsjam-ev-filters/pull/45)
+awaits final CI and merge verification.

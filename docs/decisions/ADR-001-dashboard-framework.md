@@ -1,7 +1,7 @@
 # ADR-001 — Keep Streamlit for the first task-oriented workspace
 
-- State: proposed, pending the R11 owner walkthrough and budget agreement.
-- Date: 2026-12-11.
+- State: accepted for the R12 implementation direction.
+- Date and authority: 2026-12-11, owner walkthrough and authorization to merge after review in PR #45.
 - Roadmap / requirement IDs: R11, REQ10. R12 implements the selected shell.
 - Supersedes: none.
 
@@ -16,7 +16,7 @@ views. Its dense layout and manual discovery path are the observed problems.
 One local owner and local artifacts describe the current operating assumption.
 A hosted multiuser service, authorization model and deployment budget await R59.
 
-## Options and proposed decision
+## Options and decision
 
 | Option | Benefits | Costs and limits |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ A hosted multiuser service, authorization model and deployment budget await R59.
 | Incremental Streamlit shell | Reuses verified loaders, R10 controls and Python query/render tests. Can ship as a reversible local change. | Rerun latency and focus control need browser checks. Complex cross-filter interactions may need stronger client state or accessible control alternatives. |
 | Python API and React | Greater control over focus, routing, client state, progressive loading and virtualized tables | Adds API contracts and serialization, browser build/dependency maintenance, access and data boundaries, and duplicated migration effort. The current task has no evidence that these costs are required. |
 
-Recommend incremental Streamlit through the R12 shell and R13 chart contracts.
+Use incremental Streamlit through the R12 shell and R13 chart contracts.
 The [wireframes and scope contract](../roadmap/workspace-design.md) are portable
 across frameworks. A second runtime prototype would be warranted if measured
 accessibility, route behavior or latency could change the decision. Changing

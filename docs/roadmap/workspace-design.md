@@ -66,7 +66,7 @@ R12 screens with keyboard, 200% zoom, 1280×800 and 390×844 viewports, text
 contrast at least 4.5:1 and control/focus contrast at least 3:1. A static
 prototype check does not establish accessibility of the subsequent app.
 
-## Proposed owner acceptance budgets
+## Owner acceptance budgets
 
 Use a local laptop with an already-published, synthetic report with 1,000
 candidates as the repeatable baseline. For R12 release evidence add an explicitly
@@ -85,8 +85,8 @@ activation or selection to stable visible evidence or a clear blocker.
 
 Report build time is a separate operation. Instrumentation should distinguish
 artifact verification, query and browser paint. R11 measures a small synthetic
-current-app baseline. These targets are proposals for the owner and R12, with
-no production capacity claim. If a budget misses, profile current loading and
+current-app baseline. These targets were carried forward at the R11 owner checkpoint for R12.
+They do not establish production capacity. If a budget misses, profile current loading and
 rendering before choosing which layer to change.
 
 ## Owner design walkthrough
@@ -102,6 +102,6 @@ rendering before choosing which layer to change.
 4. Open the **Blocked report example**. Check that the historical investigation
    remains reachable and the missing queue and study evidence have clear reasons.
    Try Tab and Enter on the task links and disclosures.
-5. Confirm whether these routes, the proposed budgets, and the incremental
+5. Confirm whether these routes, the budgets, and the incremental
    Streamlit choice support your workflow. Identify anything you had to look for.
    Owner agreement is required before merging R11.

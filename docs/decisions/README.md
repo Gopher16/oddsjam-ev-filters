@@ -7,7 +7,7 @@ Routine edits belong in the PR plan; scope/schedule changes belong in the
 These documents are separate from runtime research/experiment decision journals.
 
 The [architecture guide](../ARCHITECTURE.md) describes current behavior.
-[ADR-001](ADR-001-dashboard-framework.md) records the proposed R11 framework choice.
+[ADR-001](ADR-001-dashboard-framework.md) records the accepted R11 framework choice.
 The R34 independent-platform assessment remains a future decision.
 
 Start from [TEMPLATE.md](TEMPLATE.md), assign the next stable ADR ID and link affected
