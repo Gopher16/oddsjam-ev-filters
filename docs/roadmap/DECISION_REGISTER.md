@@ -24,11 +24,12 @@ actual decision and links. Append changes; never silently rewrite an old decisio
 | PD004 | 2026-11-23; routine R04 documentation interpretation | Preserve conditional dependency clauses and distinguish current implementation from planned branches | [R04 plan](pr-plans/R04.md), baseline R34/R58–R60, [change log](CHANGE_LOG.md) | No baseline work removed or automatically activated; partial/optional legacy work retains destinations |
 
 | PD005 | 2026-11-24; accepted owner amendment | Adopt R&D §7, PR roadmap §12 and delivery agreement §10; register N001–N014 before R10 | Owner requested tracker addition, supplied expanded documents and applied them for next eligible PR; [versions](SOURCE_BASELINES.md), [N001 plan](pr-plans/N001.md) | Preserve R01–R60/REQ01–REQ50 and completed PRs. N001 is docs only; later N implementation needs selection/readiness. No account, deployment or execution activation |
+| PD006 | 2026-12-11; proposed | Use incremental Streamlit for R12 with accessible task routes and agreed budgets | [ADR-001](../decisions/ADR-001-dashboard-framework.md), [R11 plan](pr-plans/R11.md), [draft PR #45](https://github.com/Gopher16/oddsjam-ev-filters/pull/45); owner walkthrough pending | Keep the current shell as the rollback, defer runtime changes to R12, and retain API/React as an option if verified requirements warrant it |
 
 ## Decisions still required at their gates
 
 These are pending baseline questions, not approved architecture decisions:
-Streamlit versus API/React and acceptance budgets (R11); new evaluation/sequential
+Owner agreement on [R11 framework and acceptance budgets](workspace-design.md); new evaluation/sequential
 methods (R22); simulation/ruin definitions and probability/dependence assumptions
 (R25–R28); feed access/cost/platform architecture (R34); execution access, risk and
 unattended activation (R48–R51); fantasy product/rules scope (R52 onward); chosen

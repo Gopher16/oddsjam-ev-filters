@@ -143,3 +143,21 @@ retry and explicit verified activation are implemented. Full suite 652 passed;
 Chrome exercised success/repeat/failure paths. Browser upload-size hardening adds
 one routine commit within scope. See R10 plan/results and DASHBOARD_REFRESH.md.
 Owner visual acceptance blocks merge; no later roadmap PR is started.
+
+## 2026-12-11 — R11 selection and workspace design proposal
+
+- Phase C closes with R08 reproducible research jobs, R09 bounded ingestion
+  staging, and R10 owner-accepted report refresh and activation merged. R10's
+  saved report records explicit queue and sheet gaps. It retains exact evidence
+  gates and its [main checks](https://github.com/Gopher16/oddsjam-ev-filters/actions/runs/48852784072)
+  passed. N001 remains an adopted addition with its own sequencing.
+- The R11 card defines a design/architecture gate and lists a provisional
+  component implementation sequence. Use offline wireframes to test the task
+  flow here. Production view adjustments remain in R12 and corroborating chart
+  work remains in R13–R15. This preserves the baseline boundaries and does not
+  remove any workflow or evidence requirement.
+- Keeping the current shell, improving it incrementally, and separating a
+  Python API from a React client were evaluated in
+  [ADR-001](../decisions/ADR-001-dashboard-framework.md). Incremental Streamlit
+  and the budgets are proposed. Owner walkthrough and agreement remain pending
+  in [R11](pr-plans/R11.md) and [draft PR #45](https://github.com/Gopher16/oddsjam-ev-filters/pull/45).
