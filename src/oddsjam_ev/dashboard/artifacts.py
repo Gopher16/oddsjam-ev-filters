@@ -35,6 +35,7 @@ class DashboardConfig:
     """Trusted local configuration; the UI does not accept arbitrary filesystem paths."""
 
     refresh_pipeline_config: str | None = None
+    workspace_shell: bool = False
     artifact_root: str = "data/processed/weekly_research"
     max_display_rows: int = 200
     min_analyzed_wagers: int = 100
@@ -52,6 +53,8 @@ class DashboardConfig:
     def __post_init__(self):
         from zoneinfo import ZoneInfo
 
+        if type(self.workspace_shell) is not bool:
+            raise ValueError("Workspace shell must be enabled explicitly with a boolean")
         if self.refresh_pipeline_config is not None and (
             not isinstance(self.refresh_pipeline_config, str) or not self.refresh_pipeline_config
         ):

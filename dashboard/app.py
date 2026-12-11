@@ -19,6 +19,7 @@ from oddsjam_ev.dashboard.evidence import (
 )
 from oddsjam_ev.dashboard.explanation_artifacts import load_explanations
 from oddsjam_ev.dashboard.labels import PRODUCTS, report_dates
+from oddsjam_ev.dashboard.pages import task_shell
 from oddsjam_ev.dashboard.pages.decision_workspace import sidebar as workspace_sidebar
 from oddsjam_ev.dashboard.pages.workspace import PAGES, sidebar_signal_filters
 from oddsjam_ev.dashboard.queries import MODE_LABELS, MODES, validate_display_contract
@@ -38,8 +39,6 @@ def main():
     </style>""",
         unsafe_allow_html=True,
     )
-    st.title("Betting research")
-    st.caption("Find the next paper study. Review production concerns. Follow the evidence.")
     try:
         cfg = read_dashboard_config(
             Path(os.environ.get("ODDSJAM_DASHBOARD_CONFIG", "configs/dashboard.yaml"))
@@ -47,11 +46,18 @@ def main():
         root = Path(cfg.artifact_root).resolve()
         labels = catalogue_labels(root, cfg.display_timezone)
     except Exception:
+        st.title("Betting research")
         st.session_state.pop("published_run", None)
         st.error(
             "The local report catalogue is unavailable. Check the dashboard configuration; no older report has been substituted."
         )
         return
+    if cfg.workspace_shell:
+        task_shell.style()
+        st.title("Research workspace")
+    else:
+        st.title("Betting research")
+        st.caption("Find the next paper study. Review production concerns. Follow the evidence.")
     if "selected_run" not in st.session_state:
         st.session_state.selected_run = next(iter(labels), None)
     if cfg.refresh_pipeline_config:
@@ -184,18 +190,21 @@ def main():
         st.error(
             "Explanatory publications could not be verified. Cached model views were cleared; no fallback model or training was used."
         )
-    dates = report_dates(run, cfg.display_timezone)
-    with st.expander("Source snapshot & scope"):
-        a, b, c = st.columns(3)
-        a.caption("ANALYSIS CUTOFF")
-        a.write(dates["Analysis cutoff"])
-        b.caption("DATA LAST RECEIVED")
-        b.write(dates["Data last received"])
-        c.caption("EXPORT DATE")
-        c.write(dates["Export date"])
-    if st.session_state.get("page") not in [None, *PAGES]:
-        st.session_state.pop("page", None)
-    page = st.sidebar.selectbox("Explore", list(PAGES), key="page")
+    if cfg.workspace_shell:
+        page = task_shell.navigation(PAGES)
+    else:
+        dates = report_dates(run, cfg.display_timezone)
+        with st.expander("Source snapshot & scope"):
+            a, b, c = st.columns(3)
+            a.caption("ANALYSIS CUTOFF")
+            a.write(dates["Analysis cutoff"])
+            b.caption("DATA LAST RECEIVED")
+            b.write(dates["Data last received"])
+            c.caption("EXPORT DATE")
+            c.write(dates["Export date"])
+        if st.session_state.get("page") not in [None, *PAGES]:
+            st.session_state.pop("page", None)
+        page = st.sidebar.selectbox("Explore", list(PAGES), key="page")
     st.sidebar.divider()
     mode = st.sidebar.selectbox(
         "Funding",
@@ -231,7 +240,12 @@ def main():
     )
     try:
         st.session_state.table_ordinal = 0
-        PAGES[page](run, mode, min(cfg.max_display_rows, 20))
+        if cfg.workspace_shell:
+            task_shell.source_scope(run, cfg.display_timezone, mode, labels[selected])
+        if page == task_shell.START:
+            task_shell.start()
+        else:
+            PAGES[page](run, mode, min(cfg.max_display_rows, 20))
         if page == "Evidence & methodology":
             with st.expander("Technical details · local processing attempts"):
                 st.caption(
