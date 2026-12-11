@@ -128,7 +128,9 @@ moving between buckets.
 
 The closing feature requires explicit fair-reference American odds,
 permitted source values, known price semantics and documented provenance
-including observation timing. Under that policy, the transform is
+including observation timing. The current reader checks explicit configuration,
+source allowlisting and numeric odds. It does not reconstruct observation timing
+from a row. Under that policy, the transform is
 `taken decimal odds × fair closing implied probability − 1`. The policy
 does not infer a fair/no-vig quote from generic CLV fields. The legacy orange
 **Realized EV% (CLV)** label matches neither reported realized profit nor
