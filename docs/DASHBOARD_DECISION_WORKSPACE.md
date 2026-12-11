@@ -87,6 +87,9 @@ bytes before display, including session-cache reuse; mtimes are not trusted.
 
 ## Interactive notebook diagnostics
 
+See the [chart catalogue and contract crosswalk](reference/VISUAL_CHART_CONTRACTS.md)
+for the Notebook 02 comparisons, exact endpoints and supported source gates.
+
 Choose **Explore history → Interactive diagnostics**. **Legacy descriptive slices**
 are secondary and clearly separate from the prioritized queue. Original within-filter
 comparisons, filter health, definitions and methodology remain accessible through

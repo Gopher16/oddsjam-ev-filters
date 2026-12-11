@@ -180,3 +180,16 @@ to retaining one decoded report across local connections and releasing unused
 copies after validation. File hashes, publication contracts and existing
 research semantics are preserved. R13 retains chart reconciliation. See the
 [R12 plan](pr-plans/R12.md) and [draft PR #46](https://github.com/Gopher16/oddsjam-ev-filters/pull/46).
+
+## 2026-12-11 — R13 chart contract reconciliation
+
+R12's owner acceptance, merge and main CI are reconciled in the delivery
+register. [R13](pr-plans/R13.md) maps all six Notebook 02 chart families to
+current publications and views. It records where legacy dates, weighting
+and closing coverage explain differences, plus gaps in the current
+liquidity heatmap, actual selected-series coverage and time handoffs.
+The R13 implementation is documentation and executable synthetic
+verification. R14/R15 retain the runtime work and R30 retains the
+source-qualified interpretation of closing-reference gaps.
+[Draft PR #47](https://github.com/Gopher16/oddsjam-ev-filters/pull/47)
+awaits the required owner catalogue review.
