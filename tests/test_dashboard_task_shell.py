@@ -8,7 +8,7 @@ import test_dashboard_workspace
 import yaml
 from streamlit.testing.v1 import AppTest
 
-from oddsjam_ev.dashboard.artifacts import DashboardConfig
+from oddsjam_ev.dashboard.artifacts import DashboardConfig, load_published_run
 
 APP = Path(__file__).resolve().parents[1] / "dashboard/app.py"
 attached = test_dashboard_workspace.attached
@@ -85,6 +85,13 @@ def test_candidate_link_reset_and_corrupt_attachment(workspace_sources, tmp_path
     assert "candidate" not in app.query_params
     app.sidebar.selectbox(key="selected_run").set_value(run.result["run_id"]).run(timeout=30)
     assert app.session_state.page == "Start"
+    app.button(key="task-Opportunities").click().run(timeout=30)
+    next(
+        button for button in app.button if button.label == "Browse all ideas in scope"
+    ).click().run(timeout=30)
+    assert app.session_state.page == "Overview"
+    app.selectbox(key="decision_selected").set_value(candidate).run(timeout=30)
+    assert app.selectbox(key="decision_selected").value == candidate
 
     (queues / "review.json").write_text("unverified data")
     app.button(key="task-Opportunities").click().run(timeout=30)
@@ -92,3 +99,21 @@ def test_candidate_link_reset_and_corrupt_attachment(workspace_sources, tmp_path
     assert any("Decision workspace could not be verified" in msg.value for msg in app.error)
     assert any("No verified review queue" in msg.value for msg in app.info)
     assert not app.table
+
+
+def test_shared_report_is_reverified_across_connections(dashboard_run, tmp_path, monkeypatch):
+    root, run_id = dashboard_run
+    first = open_shell(root, tmp_path, monkeypatch).run(timeout=30)
+    second = open_shell(root, tmp_path, monkeypatch).run(timeout=30)
+    assert first.session_state.published_run is second.session_state.published_run
+    assert "bet_legs" not in first.session_state.published_run.tables["canonical"]
+    first.sidebar.selectbox(key="mode").select("paper").run(timeout=30)
+    assert second.sidebar.selectbox(key="mode").value == "all"
+
+    report = load_published_run(root, run_id)
+    next(path for path in report.expected_files if path.name == "bet_legs.parquet").write_bytes(
+        b"changed"
+    )
+    third = open_shell(root, tmp_path, monkeypatch).run(timeout=30)
+    assert "published_run" not in third.session_state
+    assert any("no longer verifiable" in error.value for error in third.error)

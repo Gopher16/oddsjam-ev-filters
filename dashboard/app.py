@@ -25,6 +25,14 @@ from oddsjam_ev.dashboard.pages.workspace import PAGES, sidebar_signal_filters
 from oddsjam_ev.dashboard.queries import MODE_LABELS, MODES, validate_display_contract
 
 
+@st.cache_resource(max_entries=1, show_spinner=False)
+def _workspace_report(root, run_id):
+    """Share one read-only decoded report across connections to the local workspace."""
+    run = load_published_run(root, run_id, omit_unused_tables=True)
+    validate_display_contract(run.tables)
+    return run
+
+
 def main():
     st.set_page_config(page_title="Betting research", page_icon="◈", layout="wide")
     st.markdown(
@@ -93,8 +101,11 @@ def main():
         st.session_state.pop("published_run", None)
         try:
             with st.spinner("Checking report integrity…"):
-                run = load_published_run(root, selected)
-                validate_display_contract(run.tables)
+                if cfg.workspace_shell:
+                    run = _workspace_report(root, selected)
+                else:
+                    run = load_published_run(root, selected)
+                    validate_display_contract(run.tables)
                 st.session_state.published_run = run
         except Exception:
             st.error(
@@ -113,6 +124,8 @@ def main():
         run.verify()
     except Exception:
         st.session_state.pop("published_run", None)
+        if cfg.workspace_shell:
+            _workspace_report.clear(root, selected)
         st.error(
             "The published files changed or are no longer verifiable. Cached results were cleared. Review the files, then explicitly reopen the report."
         )

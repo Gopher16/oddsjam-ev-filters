@@ -388,7 +388,7 @@ def details(records, workspace):
 
 
 def overview(run, mode, limit, *, queue=None):
-    from oddsjam_ev.dashboard.pages.task_shell import evidence_table
+    from oddsjam_ev.dashboard.pages.task_shell import evidence_table, navigate
 
     workspace = st.session_state.get("decision_workspace")
     task_shell = st.session_state.get("task_shell_enabled")
@@ -432,6 +432,7 @@ def overview(run, mode, limit, *, queue=None):
         st.info(" ".join(notice))
         return
     records = selected_records(workspace)
+    other_ideas = bool(records)
     total = len(workspace["queues"]["records"])
     if queue == "opportunities":
         records = [r for r in records if r["queue"] == queue]
@@ -451,6 +452,8 @@ def overview(run, mode, limit, *, queue=None):
         st.info(
             "No published ideas match these selectors. Clear a field or publish the missing intersection; broader summaries are not substituted."
         )
+        if task_shell and queue == "opportunities" and other_ideas:
+            st.button("Browse all ideas in scope", on_click=navigate, args=("Overview",))
         return
     if queue is None:
         a, b, c = st.columns(3)

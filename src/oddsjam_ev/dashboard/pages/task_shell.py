@@ -23,6 +23,9 @@ def style():
         .stMain [data-testid="stHeading"] {scroll-margin-top:4rem;}
         .stApp :focus-visible {outline:3px solid #79D5E5; outline-offset:2px;}
         .st-key-task-navigation button {min-height:44px;}
+        .st-key-task-navigation button[data-testid="stBaseButton-primary"] {
+            background:#154D82; border-color:#79D5E5; color:white;
+        }
         .st-key-task-navigation [data-testid="stHorizontalBlock"] {flex-wrap:wrap;}
         .st-key-task-navigation [data-testid="stColumn"] {min-width:10rem;}
         .st-key-source-scope {line-height:1.5;}
@@ -31,7 +34,7 @@ def style():
     )
 
 
-def _navigate(page):
+def navigate(page):
     st.session_state.page = page
 
 
@@ -71,13 +74,13 @@ def navigation(pages):
                 key=f"task-{route}",
                 type="primary" if route == page else "secondary",
                 width="stretch",
-                on_click=_navigate,
+                on_click=navigate,
                 args=(route,),
             )
         with st.popover("More research views"):
             for route in pages:
                 if route not in TASKS:
-                    st.button(route, key=f"task-{route}", on_click=_navigate, args=(route,))
+                    st.button(route, key=f"task-{route}", on_click=navigate, args=(route,))
     return page
 
 

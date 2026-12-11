@@ -184,11 +184,49 @@ def _require(condition):
         raise ValueError("Unsupported or inconsistent published research lineage")
 
 
-def load_published_run(root: Path, run_id: str) -> PublishedRun:
+# These audit/detail frames have no dashboard consumer. The readers still
+# validate them in full before the task shell releases their in-memory copies.
+_WORKSPACE_UNUSED = {
+    "canonical": {"bet_legs", "source_features", "opportunity_facts", "bet_opportunity_links"},
+    "atlas": {"opportunity_dimensions"},
+    "discovery": {"candidate_memberships"},
+}
+_UNUSED_STAGES = {"sizing", "sizing_diagnostics"}
+
+
+def _verify_table_lineage(stage, stage_tables, manifest, snapshot_id):
+    version_column = {
+        "canonical": "canonical_contract_version",
+        "atlas": "atlas_contract_version",
+        "discovery": "discovery_contract_version",
+        "recommendations": "recommendation_contract_version",
+        "experiments": "experiment_contract_version",
+    }.get(stage)
+    if version_column is None:
+        return  # The optional research readers verify their own table contracts.
+    parent_columns = {
+        "canonical": {"ingestion_snapshot_id": snapshot_id},
+        "atlas": {
+            "canonical_bundle_id": manifest["specification"].get("canonical_bundle_id"),
+            "ingestion_snapshot_id": snapshot_id,
+        },
+        "discovery": {"atlas_id": manifest["specification"].get("atlas_id")},
+        "recommendations": {"recommendation_bundle_id": manifest.get("bundle_id")},
+        "experiments": {},
+    }[stage]
+    for frame in stage_tables.values():
+        _require(version_column in frame and frame[version_column].eq(1).all())
+        for column, identity in parent_columns.items():
+            _require(column in frame and frame[column].eq(identity).all())
+
+
+def load_published_run(root: Path, run_id: str, *, omit_unused_tables=False) -> PublishedRun:
     """Load verified bundles only. Never invoke builders or read current configs.
 
     Old code versions are valid provenance, not a reason to rebuild a historical run.
     Raw source CSVs, credentials and live decision/experiment registers are not read.
+    The task shell can release unused tables after validation. Their files still
+    participate in integrity verification on every cached use.
     """
     if not ID.fullmatch(run_id):
         raise ValueError("Explicit published run ID required")
@@ -239,10 +277,17 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
             file = within(root, path / name)
             verify_bytes(file, digest)
             files[file] = digest
-        tables[stage] = (
+        stage_tables = (
             LOADERS[stage](path) if stage in LOADERS else research_jobs.load_stage(stage, path)
         )
+        _verify_table_lineage(stage, stage_tables, manifest, spec["snapshot_id"])
+        if not omit_unused_tables or stage not in _UNUSED_STAGES:
+            if omit_unused_tables:
+                for name in _WORKSPACE_UNUSED.get(stage, ()):
+                    stage_tables.pop(name, None)
+            tables[stage] = stage_tables
         manifests[stage] = manifest
+        del stage_tables
     c, a, d, r = (manifests[n] for n in ("canonical", "atlas", "discovery", "recommendations"))
     ingestion = c["specification"]["ingestion_manifest"]
     _require(c["specification"]["canonical_contract_version"] == 1)
@@ -278,31 +323,6 @@ def load_published_run(root: Path, run_id: str) -> PublishedRun:
             "report": hashes["discovery"],
         }
     )
-    for stage, stage_tables in tables.items():
-        # Research stages are verified against their own contracts by load_stage.
-        if stage not in {"canonical", "atlas", "discovery", "recommendations", "experiments"}:
-            continue
-        version_column = {
-            "canonical": "canonical_contract_version",
-            "atlas": "atlas_contract_version",
-            "discovery": "discovery_contract_version",
-            "recommendations": "recommendation_contract_version",
-            "experiments": "experiment_contract_version",
-        }[stage]
-        parent_columns = {
-            "canonical": {"ingestion_snapshot_id": spec["snapshot_id"]},
-            "atlas": {
-                "canonical_bundle_id": c["bundle_id"],
-                "ingestion_snapshot_id": spec["snapshot_id"],
-            },
-            "discovery": {"atlas_id": a["atlas_id"]},
-            "recommendations": {"recommendation_bundle_id": r["bundle_id"]},
-            "experiments": {"canonical_bundle_id": c["bundle_id"]},
-        }[stage]
-        for frame in stage_tables.values():
-            _require(version_column in frame and frame[version_column].eq(1).all())
-            for column, identity in parent_columns.items():
-                _require(column in frame and frame[column].eq(identity).all())
     if "experiments" in manifests:
         e = manifests["experiments"]["specification"]
         _require(
