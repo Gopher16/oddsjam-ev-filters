@@ -10,6 +10,7 @@ and dated release evidence remain historical, not alternative policy defaults.
 | [Data grains and identity](DATA_GRAINS.md) | Source observations, candidates, legs, opportunities, memberships, event groups and parent partitions |
 | [Economics](ECONOMICS.md) | Profit, both returns, fixed-unit diagnostics, exclusions, denominators and fee uncertainty |
 | [EV and settings](EV_SETTINGS.md) | Percentage points/fractions, exact endpoints, display bands, explicit states and baseline provenance |
+| [Visual chart contracts](VISUAL_CHART_CONTRACTS.md) | Notebook 02 chart mapping, matched denominators, exact endpoints and source gates |
 | [Chronology](CHRONOLOGY.md) | Knowledge versus effective/source time, calendar attribution and information availability |
 | [Statistical evidence](STATISTICAL_EVIDENCE.md) | Screening, dependence, complete families, marginal intervals, repeated looks and exploratory labels |
 | [Models and explanations](MODELS_EXPLANATIONS.md) | Targets/populations, grouped evaluation, baseline utility, backgrounds, SHAP units and subset semantics |
