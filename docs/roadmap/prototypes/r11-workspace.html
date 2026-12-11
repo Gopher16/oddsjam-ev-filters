@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research workspace wireframes · R11</title>
+<style>
+:root {
+  --canvas: #f4f5f7;
+  --surface: #fff;
+  --ink: #172231;
+  --muted: #465568;
+  --action: #154d82;
+  --focus: #894500;
+  --border: #657488;
+  --verified: #18583f;
+  --blocked: #7d360c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+header, main { max-width: 66rem; margin: auto; padding: 1rem; }
+header p { color: var(--muted); }
+section { margin: 0 0 1.5rem; padding: 1rem; border: 1px solid var(--border); background: var(--surface); }
+h1, h2, h3 { line-height: 1.2; margin-top: 0; }
+a { color: var(--action); text-decoration: underline; text-underline-offset: .2em; }
+a.action, summary { display: inline-flex; align-items: center; min-height: 44px; padding: .375rem .5rem; }
+summary { display: list-item; cursor: pointer; color: var(--action); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.skip { position: absolute; left: 1rem; top: 1rem; background: var(--surface); }
+.skip:not(:focus) { clip-path: inset(50%); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+article { border: 1px solid var(--border); padding: 1rem; }
+article p:last-child { margin-bottom: 0; }
+dl { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr; gap: .5rem 1rem; margin: 1rem 0; }
+dd { margin: 0; }
+.scope { color: var(--muted); }
+.verified { color: var(--verified); font-weight: 650; }
+.blocked { color: var(--blocked); font-weight: 650; }
+figure { margin: 1rem 0; }
+.bar { display: block; height: .75rem; margin: .25rem 0 .75rem; background: var(--action); }
+.ev { width: 68%; }
+.roi { width: 22%; background: repeating-linear-gradient(135deg, var(--verified) 0 4px, transparent 4px 7px); }
+@media (max-width: 480px) {
+  dl { display: block; }
+  dd { margin-bottom: .5rem; }
+}
+</style>
+<a class="skip action" href="#start">Skip to workspace</a>
+<header>
+  <h1>Research workspace</h1>
+  <p>R11 wireframes with fictional evidence. Actions navigate the sample.</p>
+</header>
+<main>
+  <section aria-labelledby="start">
+    <h2 id="start" tabindex="-1">Start</h2>
+    <p class="scope">Demo report A · Paper · Fixed odds</p>
+    <nav class="cards" aria-label="Research tasks">
+      <a class="action" href="#source">Source scope</a>
+      <a class="action" href="#hypotheses">Compare hypotheses</a>
+      <a class="action" href="#studies">Active studies</a>
+      <a class="action" href="#investigate">Investigate</a>
+    </nav>
+    <a class="action" href="#blocked">Blocked report example</a>
+  </section>
+
+  <section aria-labelledby="source">
+    <h2 id="source" tabindex="-1">Source scope</h2>
+    <p class="verified">Verified · Demo report A · Partial export coverage declared</p>
+    <dl>
+      <dt>Analysis cutoff</dt><dd>December 1, 2026, 10:00 a.m. CST</dd>
+      <dt>Data last received</dt><dd>December 1, 2026, 9:40 a.m. CST</dd>
+      <dt>Export date</dt><dd>Unknown</dd>
+      <dt>Report generated</dt><dd>December 1, 2026, 10:02 a.m. CST</dd>
+    </dl>
+    <details>
+      <summary>Evidence details</summary>
+      <p>The sample report and its attachments share the same verified publication lineage.
+        The partial export does not establish coverage of all wagers.</p>
+    </details>
+    <a class="action" href="#start">Back to Start</a>
+  </section>
+
+  <section aria-labelledby="hypotheses">
+    <h2 id="hypotheses" tabindex="-1">Compare hypotheses</h2>
+    <p class="scope">Demo report A · Paper · Fixed odds · Demo selection regime</p>
+    <p>Two published ideas in scope. They share six historical events.
+      Review that overlap before choosing both for prospective tests.</p>
+    <div class="cards">
+      <article>
+        <h3>Earlier moneyline review</h3>
+        <p class="verified">Verified exploratory evidence</p>
+        <p>Review qualifying moneylines at least two hours before start.
+          The historical comparison includes 112 eligible wagers.</p>
+        <p>Next action: confirm the rule and setup before drafting a test.</p>
+      </article>
+      <article>
+        <h3>Midrange totals review</h3>
+        <p class="blocked">Awaiting evidence · Settings need confirmation</p>
+        <p>Review totals with advertised EV from 3% to under 4%.
+          The historical comparison includes 96 eligible wagers.</p>
+        <p>Next action: confirm the missing baseline settings before drafting a test.</p>
+      </article>
+    </div>
+    <details>
+      <summary>Evidence details</summary>
+      <p>Support is measured on the pinned historical cohort. Each candidate
+        retains the published ordering and original comparison family.</p>
+    </details>
+    <a class="action" href="#start">Back to Start</a>
+  </section>
+
+  <section aria-labelledby="studies">
+    <h2 id="studies" tabindex="-1">Active studies</h2>
+    <p class="scope">Demo report A · Paper · Fixed odds</p>
+    <article>
+      <h3>Moneyline timing pilot · Version 2</h3>
+      <p class="verified">Active · Launch recorded in the linked study snapshot</p>
+      <p>12 of 40 planned observations enrolled. Outcomes pending.</p>
+      <p>Next review: December 8, 2026.</p>
+    </article>
+    <a class="action" href="#start">Back to Start</a>
+  </section>
+
+  <section aria-labelledby="investigate">
+    <h2 id="investigate" tabindex="-1">Investigate</h2>
+    <p class="scope">Demo report A · Paper · Fixed odds · Demo selection regime</p>
+    <article>
+      <h3>Historical EV and return</h3>
+      <p>November 2026 by event start (CST) · Stake-weighted · Moneyline · 112 matched wagers</p>
+      <p>Compare advertised EV and historical ROI on the same eligible rows.</p>
+      <figure aria-label="Sample comparison on a zero to five percent scale">
+        <div>Mean advertised EV · 3.4%</div>
+        <span class="bar ev" aria-hidden="true"></span>
+        <div>Historical ROI · 1.1%</div>
+        <span class="bar roi" aria-hidden="true"></span>
+      </figure>
+      <details>
+        <summary>Chart data and coverage</summary>
+        <p>Sample cohort: 112 matched wagers, 3.4% mean advertised EV and 1.1% stake-weighted ROI.
+          Verification of fair closing prices and their observation times is unavailable.</p>
+      </details>
+    </article>
+    <a class="action" href="#reset">Reset selection example</a>
+    <a class="action" href="#start">Back to Start</a>
+  </section>
+
+  <section aria-labelledby="reset">
+    <h2 id="reset" tabindex="-1">Investigation after reset</h2>
+    <p class="scope">Demo report A · Paper · Fixed odds · Demo selection regime · Stake-weighted</p>
+    <p>The event-start window and Moneyline cohort restriction are cleared.
+      Choose a published cohort to view a comparison.</p>
+    <a class="action" href="#investigate">Reopen the sample investigation</a>
+  </section>
+
+  <section aria-labelledby="blocked">
+    <h2 id="blocked" tabindex="-1">Blocked report example</h2>
+    <p class="scope">Demo report B · Paper · Fixed odds</p>
+    <p><strong class="blocked">Hypotheses unavailable.</strong>
+      The build requested historical diagnostics and skipped configuration sheets and queue publication.
+      A queue-enabled build requires a confirmed configuration effective time.</p>
+    <p><strong class="blocked">Study status unavailable.</strong>
+      A versioned study snapshot must be linked before active studies can be shown.</p>
+    <a class="action" href="#history-b">Open Demo report B history</a>
+    <a class="action" href="#start">Back to Demo report A</a>
+  </section>
+
+  <section aria-labelledby="history-b">
+    <h2 id="history-b" tabindex="-1">Demo report B history</h2>
+    <p class="scope">Demo report B · Paper · Fixed odds · November 2026 by event start (CST)</p>
+    <p class="verified">Verified descriptive diagnostics · 37 matched wagers</p>
+    <p>Historical charts use the published cohort. A hypothesis queue is unavailable for this report.</p>
+    <a class="action" href="#blocked">Back to Demo report B</a>
+  </section>
+</main>
+</html>

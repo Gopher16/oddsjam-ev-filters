@@ -99,7 +99,16 @@ R10 merged after owner review of configuration and queue evidence, blank timezon
 handling and numeric EV-band order. PR CI and post-merge main CI passed. The
 saved report contains verified visual artifacts; its receipt records that no
 configuration sheets or queue were requested. See the [R10 plan](pr-plans/R10.md).
+The earlier real-history configuration recovery and retained original result
+are recorded in the [R10 plan](pr-plans/R10.md#real-history-configuration-recovery--2026-11-25).
 R11 is the next selected original roadmap item.
+
+[Requirements](REQUIREMENTS.md) identify coverage; [capability reconciliation](CAPABILITY_RECONCILIATION.md)
+identifies what already exists and what remains. Use the [delivery workflow](DELIVERY_WORKFLOW.md)
+and [PR template](pr-plans/TEMPLATE.md) for each selected entry. New proposals,
+splits and moved/deferred work retain their original destination and approved decision.
+
+[Programme index](README.md) · [Change log](CHANGE_LOG.md) · [Opportunity backlog](OPPORTUNITY_BACKLOG.md)
 
 ## Additive tracker stream — N001–N014
 

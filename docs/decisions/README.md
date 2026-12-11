@@ -6,9 +6,9 @@ Routine edits belong in the PR plan; scope/schedule changes belong in the
 [programme decision register](../roadmap/DECISION_REGISTER.md) and change log.
 These documents are separate from runtime research/experiment decision journals.
 
-No new architecture choice is accepted by creating this directory. The existing
-[architecture guide](../ARCHITECTURE.md) describes current behavior; the R11 framework
-choice and R34 independent-platform assessment remain pending gates.
+The [architecture guide](../ARCHITECTURE.md) describes current behavior.
+[ADR-001](ADR-001-dashboard-framework.md) records the proposed R11 framework choice.
+The R34 independent-platform assessment remains a future decision.
 
 Start from [TEMPLATE.md](TEMPLATE.md), assign the next stable ADR ID and link affected
 R/REQ IDs and the actual decision authority. Keep proposed/accepted/deferred/rejected/
