@@ -39,6 +39,7 @@ def population_panels(rows, builder):
 
 
 def render(workspace):
+    from oddsjam_ev.dashboard.pages import interactive_cohorts
     from oddsjam_ev.dashboard.pages.task_shell import evidence_table
 
     task_shell = st.session_state.get("task_shell_enabled")
@@ -47,12 +48,14 @@ def render(workspace):
         "Descriptive diagnostics, separate from prioritized research ideas. Each population keeps its own economics. Charts use exact published cohorts; selectors do not construct new intersections."
     )
     if workspace is None:
+        interactive_cohorts.invalidate()
         st.info("Verified visual diagnostics are not linked to this report.")
         return
     if any(
         st.session_state.get(k)
         for k in ("filter_workspace_tiers", "filter_workspace_setup", "filter_workspace_lifecycle")
     ):
+        interactive_cohorts.invalidate()
         st.info(
             "Evidence/setup/lifecycle selectors narrow idea records, not population diagnostics. Clear those selectors to inspect exact published historical chart scopes; no pooled idea cohort is invented."
         )
@@ -70,6 +73,7 @@ def render(workspace):
             if filters[field] != "all":
                 readiness = readiness.loc[readiness[column].eq(filters[field])]
     if readiness.empty or not readiness.supported_candidates.gt(0).any():
+        interactive_cohorts.invalidate()
         st.info("Chart blocked: this scope has no supported source data for this diagnostic.")
         if len(readiness):
             for remedy in readiness.remediation.dropna().unique():
@@ -99,10 +103,13 @@ def render(workspace):
         for field, column in (("mode", "execution_status"), ("product", "product")):
             if filters[field] != "all":
                 rows = rows.loc[rows[column].eq(filters[field])]
+    enhanced = bool(st.session_state.get("interactive_diagnostics") and table == "visual_cohorts")
+    if not enhanced:
+        interactive_cohorts.invalidate()
     chart = None
     rendered = False
     if table == "visual_cohorts":
-        if not rows.empty:
+        if not enhanced and not rows.empty:
             rows = rows.loc[rows.eligible_count.ge(metric_min)]
         equal = (
             (
@@ -118,6 +125,7 @@ def render(workspace):
             else False
         )
         if chart_id == "profit_by_group":
+            family = "group"
             view = st.selectbox(
                 "Group by", ["sport", "platform", "league", "market"], key="diagnostic_group"
             )
@@ -125,12 +133,22 @@ def render(workspace):
             metric = st.selectbox(
                 "Metric",
                 ["reported_profit_usd", "stake_weighted_roi", "equal_stake_mean_return"],
-                format_func=lambda v: v.replace("_", " ").title(),
+                format_func=charts.GROUP_METRICS.__getitem__
+                if enhanced
+                else lambda v: v.replace("_", " ").title(),
                 key="diagnostic_metric",
             )
-            rendered = population_panels(rows, lambda part: charts.profit_groups(part, metric))
+
+            def builder(part):
+                return charts.profit_groups(part, metric, linked=enhanced)
+
+            if not enhanced:
+                rendered = population_panels(rows, builder)
         elif chart_id in {"ev_roi_scatter", "filter_ev_roi_scatter"}:
-            rows = rows.loc[rows.view.eq("platform" if chart_id == "ev_roi_scatter" else "overall")]
+            family, metric = "scatter", None
+            rows = rows.loc[
+                rows.view.eq("platform" if chart_id == "ev_roi_scatter" else "overall")
+            ].copy()
             if chart_id == "filter_ev_roi_scatter":
                 names = {
                     f["id"]: f["name"]
@@ -149,21 +167,61 @@ def render(workspace):
                     if len(lifecycle.get(v, set())) == 1
                     else "unknown"
                 )
-            chart = charts.ev_scatter(rows, equal=equal)
+
+            def builder(part):
+                return charts.ev_scatter(part, equal=equal, linked=enhanced)
+
+            if not enhanced:
+                chart = builder(rows)
         else:
+            family, metric = "bands", None
             view = {
                 "ev_bucket_summary": "ev_bucket",
                 "liquidity_summary": "liquidity_bucket",
                 "liquidity_ev_summary": "liquidity_ev",
                 "time_to_event_summary": "time_to_event_bucket",
             }[chart_id]
-            rows = rows.loc[
-                rows.view.eq(view) & ~rows.category_json.str.contains("<unavailable>", regex=False)
-            ]
+            rows = rows.loc[rows.view.eq(view)]
+            if not (enhanced and view == "ev_bucket"):
+                rows = rows.loc[~rows.category_json.str.contains("<unavailable>", regex=False)]
             if chart_id == "liquidity_ev_summary":
-                rendered = population_panels(rows, charts.liquidity_heatmap)
+                family = "heatmap"
+
+                def builder(part):
+                    return charts.liquidity_heatmap(part, equal=equal and enhanced, linked=enhanced)
+
+                if not enhanced:
+                    rendered = population_panels(rows, builder)
             else:
-                chart = charts.bucket_panel(rows, equal=equal)
+
+                def builder(part):
+                    return charts.bucket_panel(part, equal=equal, linked=enhanced)
+
+                if not enhanced:
+                    chart = builder(rows)
+        if enhanced:
+            sparse = rows.eligible_count.lt(metric_min)
+            if sparse.any():
+                st.info(f"{int(sparse.sum()):,} published cohorts fall below the display minimum.")
+            rows = rows.loc[~sparse]
+            if family in {"scatter", "heatmap"}:
+                missing_ev = rows.ev_matched_count.eq(0)
+                if missing_ev.any():
+                    st.info(
+                        f"{int(missing_ev.sum()):,} published cohorts have no matched EV and return."
+                    )
+                rows = rows.loc[~missing_ev]
+            interactive_cohorts.render(
+                workspace,
+                rows,
+                readiness,
+                context=(chart_id, equal, metric, metric_min, filters),
+                family=family,
+                equal=equal,
+                builder=builder,
+                metric_min=metric_min,
+            )
+            return
         st.caption(
             "EV/return comparisons use the same EV-matched rows (or joint EV/closing rows where supported). Volume and profit panels retain all eligible rows with their own denominators."
         )
