@@ -202,3 +202,10 @@ cohorts. It ties the chart and keyboard handoff to verified candidate
 membership, exposes coverage and weighting, and retains the previous charts
 through the dashboard flag. The synthetic walkthrough is recorded in
 the [R14 plan](pr-plans/R14.md). [Draft PR #48](https://github.com/Gopher16/oddsjam-ev-filters/pull/48) received owner approval on December 12 after the cohort reset was corrected and revalidated.
+
+## 2026-12-12 — R15 calendar exploration
+
+R14 merged and its main checks passed. R15 adds opt-in calendar exploration
+and exact period and activity-cohort inspection. It retains literal source
+dates, the period coverage state and the active-day denominator. See the
+[R15 plan](pr-plans/R15.md). Owner visual review is pending.
