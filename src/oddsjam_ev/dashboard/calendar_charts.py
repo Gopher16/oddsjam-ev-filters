@@ -19,7 +19,7 @@ PERIOD_HOVER = {
     "series": "Published series",
     "start_date": "Source period start",
     "end_date": "Source period end (exclusive)",
-    "period_status": "Observation",
+    "observation": "Observation",
     "boundary": "Period position",
     "coverage": "Calendar coverage",
 }
@@ -49,7 +49,7 @@ def period_frame(rows):
         {True: "Boundary · possibly partial", False: "Interior"}
     )
     frame["coverage"] = "Unknown"
-    frame["period_status"] = frame.period_status.map(
+    frame["observation"] = frame.period_status.map(
         {"observed": "Observed", "unobserved_coverage_unknown": "Unobserved"}
     )
     return frame

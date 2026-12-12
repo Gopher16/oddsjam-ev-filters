@@ -39,7 +39,7 @@ def population_panels(rows, builder):
 
 
 def render(workspace):
-    from oddsjam_ev.dashboard.pages import interactive_cohorts
+    from oddsjam_ev.dashboard.pages import calendar_exploration, interactive_cohorts
     from oddsjam_ev.dashboard.pages.task_shell import evidence_table
 
     task_shell = st.session_state.get("task_shell_enabled")
@@ -49,6 +49,7 @@ def render(workspace):
     )
     if workspace is None:
         interactive_cohorts.invalidate()
+        calendar_exploration.invalidate()
         st.info("Verified visual diagnostics are not linked to this report.")
         return
     if any(
@@ -56,12 +57,17 @@ def render(workspace):
         for k in ("filter_workspace_tiers", "filter_workspace_setup", "filter_workspace_lifecycle")
     ):
         interactive_cohorts.invalidate()
+        calendar_exploration.invalidate()
         st.info(
             "Evidence/setup/lifecycle selectors narrow idea records, not population diagnostics. Clear those selectors to inspect exact published historical chart scopes; no pooled idea cohort is invented."
         )
         return
-    chosen = st.selectbox("Diagnostic", list(CHARTS), key="diagnostic_chart")
-    chart_id = CHARTS[chosen]
+    explore_calendar = st.session_state.get("calendar_exploration")
+    diagnostics = dict(CHARTS)
+    if explore_calendar:
+        diagnostics["Stake concentration over time"] = "cumulative_profit_by_platform"
+    chosen = st.selectbox("Diagnostic", list(diagnostics), key="diagnostic_chart")
+    chart_id = diagnostics[chosen]
     filters = scope()
     readiness = chart_rows(workspace, "visual_readiness", **{**filters, "selections": {}})
     readiness = readiness.loc[readiness.chart_id.eq(chart_id)]
@@ -74,6 +80,7 @@ def render(workspace):
                 readiness = readiness.loc[readiness[column].eq(filters[field])]
     if readiness.empty or not readiness.supported_candidates.gt(0).any():
         interactive_cohorts.invalidate()
+        calendar_exploration.invalidate()
         st.info("Chart blocked: this scope has no supported source data for this diagnostic.")
         if len(readiness):
             for remedy in readiness.remediation.dropna().unique():
@@ -91,6 +98,8 @@ def render(workspace):
         if chart_id in {"volume_over_time", "cumulative_profit_by_platform"}
         else "visual_cohorts"
     )
+    if not explore_calendar or table == "visual_cohorts":
+        calendar_exploration.invalidate()
     rows = chart_rows(workspace, table, **filters)
     if chart_id == "filter_ev_roi_scatter" and filters["saved"] == "all":
         rows = (
@@ -241,12 +250,17 @@ def render(workspace):
         rows = rows.loc[rows.resolution.eq(resolution)]
         by_platform = st.checkbox("Separate platforms", value=True, key="diagnostic_platforms")
         rows = rows.loc[rows.platform.notna() if by_platform else rows.platform.isna()]
-        if chart_id == "volume_over_time":
+        if chosen == "Stake concentration over time":
+            metric = "largest_wager_stake_share"
+        elif chart_id == "volume_over_time":
             metric = "candidate_count"
         else:
             unit = st.radio(
                 "Profit basis",
-                ["Reported dollars", "Fixed $1 units"],
+                [
+                    "Reported dollars",
+                    "Published fixed units" if explore_calendar else "Fixed $1 units",
+                ],
                 horizontal=True,
                 key="diagnostic_profit_basis",
             )
@@ -255,6 +269,15 @@ def render(workspace):
                 if unit == "Reported dollars"
                 else "cumulative_attributed_fixed_unit_notional_profit_usd"
             )
+        if explore_calendar:
+            calendar_exploration.render(
+                workspace,
+                rows,
+                readiness,
+                context=(chosen, resolution, by_platform, metric, filters),
+                metric=metric,
+            )
+            return
         chart = charts.calendar(rows, metric)
         st.caption(
             "Source-calendar attribution only—not placement/settlement order, bankroll growth or drawdown. Unknown gaps break the line. Boundary periods may be partial; undated economics are excluded from this plot. Activity is not suppressed by the minimum-performance count."
@@ -266,6 +289,15 @@ def render(workspace):
             horizontal=True,
             key="diagnostic_activity",
         )
+        if explore_calendar:
+            calendar_exploration.render(
+                workspace,
+                rows.loc[rows.view.eq(view)],
+                readiness,
+                context=(chosen, view, filters),
+                activity_view=view,
+            )
+            return
         rendered = population_panels(rows, lambda part: charts.activity(part, view))
         st.caption(
             "Mean per active source day within each bucket—not all covered days or future opportunity supply. Literal source weekday/hour; timezone and placement semantics are not inferred."

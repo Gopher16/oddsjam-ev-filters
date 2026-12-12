@@ -62,6 +62,7 @@ def main():
         return
     st.session_state.task_shell_enabled = cfg.workspace_shell
     st.session_state.interactive_diagnostics = cfg.interactive_diagnostics
+    st.session_state.calendar_exploration = cfg.calendar_exploration
     st.session_state.dashboard_display_timezone = cfg.display_timezone
     if cfg.workspace_shell:
         task_shell.style()
