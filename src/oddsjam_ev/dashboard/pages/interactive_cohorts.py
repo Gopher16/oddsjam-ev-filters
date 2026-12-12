@@ -19,7 +19,8 @@ def invalidate():
 
 
 def _reset():
-    st.session_state.pop(SELECTION, None)
+    # Send an explicit empty value so the browser clears its displayed choice.
+    st.session_state[SELECTION] = None
     st.session_state[REVISION] = st.session_state.get(REVISION, 0) + 1
 
 
