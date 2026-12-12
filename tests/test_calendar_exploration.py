@@ -92,9 +92,9 @@ def test_calendar_spec_preserves_legend_selection_and_unknown_gaps(matched_works
 
 
 def test_dashboard_calendar_flag_and_activity_ignores_performance_threshold(
-    workspace_sources,
+    workspace_sources,  # noqa: F811
     tmp_path,
-    monkeypatch,  # noqa: F811
+    monkeypatch,
 ):
     _, cfg, _, _ = workspace_sources
     config = tmp_path / "calendar.yaml"
