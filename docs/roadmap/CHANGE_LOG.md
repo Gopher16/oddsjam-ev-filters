@@ -201,4 +201,4 @@ view for published EV, historical return, profit, liquidity and time-to-event
 cohorts. It ties the chart and keyboard handoff to verified candidate
 membership, exposes coverage and weighting, and retains the previous charts
 through the dashboard flag. The synthetic walkthrough is recorded in
-the [R14 plan](pr-plans/R14.md). [Draft PR #48](https://github.com/Gopher16/oddsjam-ev-filters/pull/48) awaits owner visual review.
+the [R14 plan](pr-plans/R14.md). [Draft PR #48](https://github.com/Gopher16/oddsjam-ev-filters/pull/48) received owner approval on December 12 after the cohort reset was corrected and revalidated.
