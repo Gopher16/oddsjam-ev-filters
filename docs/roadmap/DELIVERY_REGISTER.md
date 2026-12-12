@@ -40,8 +40,8 @@ complete its merge/verification before starting the next. Re-read sources each t
 | <a id="r11"></a>R11 | D | Design the task-oriented workspace and framework decision record | [R07](#r07),[R10](#r10) | Merged; owner acceptance, PR and main CI verified | [PR #45](https://github.com/Gopher16/oddsjam-ev-filters/pull/45), merge `08c74bfd2781eb8bdfef0eacd2599d0074790104`; [main CI](https://github.com/Gopher16/oddsjam-ev-filters/actions/runs/48884259708); [REQ10](REQUIREMENTS.md#req10); [plan](pr-plans/R11.md) |
 | <a id="r12"></a>R12 | D | Implement workspace shell, clear scope and accessible design system | [R11](#r11) | Merged; owner visual acceptance, PR and main CI verified | [PR #46](https://github.com/Gopher16/oddsjam-ev-filters/pull/46), merge `4a32bc5f83234e2b793ea0fc5f06e5b993168e51`; [main CI](https://github.com/Gopher16/oddsjam-ev-filters/actions/runs/48891308446); [REQ10](REQUIREMENTS.md#req10); [plan](pr-plans/R12.md) |
 | <a id="r13"></a>R13 | D | Reconcile notebook and dashboard chart contracts | [R03](#r03),[R07](#r07),[R11](#r11) | Merged and verified at `e661b48` | [PR #47](https://github.com/Gopher16/oddsjam-ev-filters/pull/47); [REQ11](REQUIREMENTS.md#req11); [plan](pr-plans/R13.md) |
-| <a id="r14"></a>R14 | D | Deliver interactive EV, return and group diagnostics | [R12](#r12),[R13](#r13) | Owner visual review accepted; final checks and merge verification pending | [PR #48](https://github.com/Gopher16/oddsjam-ev-filters/pull/48); [REQ11](REQUIREMENTS.md#req11); [plan](pr-plans/R14.md) |
-| <a id="r15"></a>R15 | D | Deliver time, exposure and activity exploration | [R12](#r12),[R13](#r13) | Planned | [REQ11](REQUIREMENTS.md#req11) |
+| <a id="r14"></a>R14 | D | Deliver interactive EV, return and group diagnostics | [R12](#r12),[R13](#r13) | Merged and verified at `d268130` | [PR #48](https://github.com/Gopher16/oddsjam-ev-filters/pull/48); [REQ11](REQUIREMENTS.md#req11); [plan](pr-plans/R14.md) |
+| <a id="r15"></a>R15 | D | Deliver time, exposure and activity exploration | [R12](#r12),[R13](#r13) | Implemented in draft; owner visual review pending | [PR #49](https://github.com/Gopher16/oddsjam-ev-filters/pull/49); [REQ11](REQUIREMENTS.md#req11); [plan](pr-plans/R15.md) |
 | <a id="r16"></a>R16 | E | Persist optional research briefs and targeting questionnaire | [R06](#r06),[R07](#r07),[R12](#r12) | Planned | [REQ12](REQUIREMENTS.md#req12) |
 | <a id="r17"></a>R17 | E | Evaluate broad, coherent hypotheses across supported venues | [R08](#r08),[R13](#r13),[R16](#r16) | Planned | [REQ13](REQUIREMENTS.md#req13) |
 | <a id="r18"></a>R18 | E | Build a small overlap-aware research queue with manual guidance | [R17](#r17),[R16](#r16) | Planned | [REQ13](REQUIREMENTS.md#req13) |
@@ -101,7 +101,7 @@ saved report contains verified visual artifacts; its receipt records that no
 configuration sheets or queue were requested. See the [R10 plan](pr-plans/R10.md).
 The earlier real-history configuration recovery and retained original result
 are recorded in the [R10 plan](pr-plans/R10.md#real-history-configuration-recovery--2026-11-25).
-R11–R13 merged after owner acceptance. R14 is the next selected original roadmap item.
+R11–R14 merged after owner acceptance. R15 is the next selected original roadmap item.
 
 [Requirements](REQUIREMENTS.md) identify coverage; [capability reconciliation](CAPABILITY_RECONCILIATION.md)
 identifies what already exists and what remains. Use the [delivery workflow](DELIVERY_WORKFLOW.md)
@@ -112,7 +112,7 @@ splits and moved/deferred work retain their original destination and approved de
 
 ## Additive tracker stream — N001–N014
 
-PD005 adopts the 2026-11-24 R&D §7 / PR roadmap §12 addition. **N001 and R10–R13 are merged and verified; R14 is the current selected PR**. R10's original dependency/scope row
+PD005 adopts the 2026-11-24 R&D §7 / PR roadmap §12 addition. **N001 and R10–R14 are merged and verified; R15 is the current selected PR**. R10's original dependency/scope row
 above remains unchanged; this is a sequencing checkpoint, not a retroactive change.
 N002–N014 require explicit selection or a recorded owner-authorized insertion
 and their dependencies. They are not automatically prioritized ahead of eligible

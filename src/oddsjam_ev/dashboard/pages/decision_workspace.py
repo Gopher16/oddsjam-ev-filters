@@ -46,6 +46,15 @@ def sidebar(workspace, run, *, controls=None):
     }
     explanation_page = st.session_state.get("page") == "Explain returns"
     source = workspace["visuals"]["visual_candidates"] if workspace and explanation_page else None
+    calendar_filters = set()
+    if (
+        workspace
+        and st.session_state.get("page") == "Explore history"
+        and st.session_state.get("calendar_exploration")
+    ):
+        periods = workspace["visuals"]["visual_periods"]
+        if not periods.empty:
+            calendar_filters = set(periods.filter_id.dropna())
     selected_saved = st.session_state.get("filter_signal_saved", "all")
     surface.selectbox(
         "Saved filter",
@@ -66,6 +75,7 @@ def sidebar(workspace, run, *, controls=None):
                     if explanation_page
                     else set()
                 )
+                | calendar_filters
                 | ({selected_saved} if selected_saved != "all" else set())
             ),
         ],

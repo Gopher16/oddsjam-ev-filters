@@ -150,6 +150,37 @@ The flag does not require a report rebuild or artifact migration.
 
 See the [synthetic R14 owner walkthrough](roadmap/pr-plans/R14.md#owner-visual-review).
 
+### Calendar exploration (R15)
+
+Set `calendar_exploration: true` in the trusted dashboard YAML. From
+**Investigate → Interactive diagnostics**, choose cumulative profit, bet
+volume, stake concentration or weekday/hour activity. Set the flag to
+`false` for the previous calendar views on the same report. The option
+is independent of the enhanced cohort chart flag.
+
+- Calendar resolution selects a published daily, Monday–Sunday weekly or
+  monthly series. Separate platforms to compare series, or use the
+  prepublished all-platform series. Click a legend entry to isolate it.
+- Dates describe literal source-calendar attribution. An unobserved
+  period breaks the cumulative line. An observed zero is visible.
+  Boundary periods can be partial. Published fixed units show their
+  configured notional denomination.
+- Stake concentration shows the largest wager's share of a period's
+  eligible stake. Activity means divide by distinct observed dates in
+  the selected bucket. The performance display minimum does not remove
+  low-volume observations.
+- Click a mark or use the period or activity menu to inspect recorded
+  candidates. With a saved filter selected under **Refine scope**, the
+  chart opens a **Filter investigation** for that exact cohort. The
+  investigation uses the published interval and scope. It does not
+  recalculate the study's comparisons.
+- **Clear calendar selection** clears the menu and closes the details.
+  The report, funding, product and saved filter stay selected.
+  **Accessible calendar data & coverage** has the labels, counts and
+  published-row download.
+
+See the [R15 owner walkthrough](roadmap/pr-plans/R15.md#owner-visual-review).
+
 ## Acceptance and limits
 
 Automated checks cover optional attachment absence, root confinement, integrity on
