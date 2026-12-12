@@ -80,8 +80,12 @@ def _series(frame, run):
     saved = frame.filter_id.map(filters).fillna(frame.filter_id)
     label = label.where(saved.isna(), saved.fillna("") + " · " + label)
     if "platform" in frame:
-        label += " · " + frame.platform.map(
-            lambda value: "All platforms" if pd.isna(value) else pretty(value, "sportsbook")
+        label = (
+            frame.platform.map(
+                lambda value: "All platforms" if pd.isna(value) else pretty(value, "sportsbook")
+            )
+            + " · "
+            + label
         )
     return label
 
