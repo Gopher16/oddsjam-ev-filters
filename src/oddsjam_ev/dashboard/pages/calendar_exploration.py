@@ -31,13 +31,16 @@ def _accept_mark(key, options):
 
 
 def _cohort_details(workspace, row, activity):
+    if not activity and row["period_status"] == "unobserved_coverage_unknown":
+        st.info(f"No observations were published for {row['selection_label']}.")
+        return
     candidates = calendar_members(workspace["visuals"], row, activity=activity)
     if candidates is None:
         st.info("An exact recorded cohort is unavailable for this selection.")
         return
     heading = "Filter investigation" if row["scope_kind"] == "filter" else "Calendar investigation"
     with st.expander(heading, expanded=True):
-        st.write(row["selection_label"])
+        st.write(f"{row['period_label']} · {row['series']}")
         if activity:
             st.caption(
                 f"{int(row['logged_candidate_count']):,} recorded candidates on "
@@ -120,8 +123,21 @@ def render(workspace, rows, readiness, *, context, metric=None, activity_view=No
     if activity:
         interval = frame.activity_label
     else:
-        interval = frame.start_date + " to " + frame.end_date + " (exclusive)"
-    frame["selection_label"] = interval + " · " + frame.series
+        frame = frame.sort_values(["start_date", "series"])
+        start = pd.to_datetime(frame.start_date)
+        if frame.resolution.iloc[0] == "D":
+            interval = start.dt.strftime("%b %d, %Y")
+        elif frame.resolution.iloc[0] == "M":
+            interval = start.dt.strftime("%B %Y")
+        else:
+            last = pd.to_datetime(frame.end_date) - pd.Timedelta(days=1)
+            interval = start.dt.strftime("%b %d, %Y") + " – " + last.dt.strftime("%b %d, %Y")
+    frame["period_label"] = interval
+    if not activity:
+        interval = interval.where(frame.observation.ne("Unobserved"), interval + " · Unobserved")
+    frame["selection_label"] = (
+        interval + " · " + frame.series if frame.series.nunique() > 1 else interval
+    )
     options = dict(zip(frame.calendar_key, frame.selection_label, strict=True))
 
     pin = (
@@ -159,7 +175,12 @@ def render(workspace, rows, readiness, *, context, metric=None, activity_view=No
             st.caption(
                 "Concentration measures the largest wager's share of recorded eligible stake in each period."
             )
-    st.caption("Select a chart mark or use the menu to open its recorded cohort.")
+    st.caption(
+        "Click a chart mark or choose a period to see its recorded wagers. "
+        "Choose Weekly or Monthly above for fewer periods."
+        if not activity
+        else "Click a chart mark or choose a bucket to see its recorded wagers."
+    )
     st.button("Clear calendar selection", on_click=_reset)
     selection = st.selectbox(
         "Inspect a published activity bucket" if activity else "Inspect a published period",

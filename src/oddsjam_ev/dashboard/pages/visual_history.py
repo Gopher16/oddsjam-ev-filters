@@ -248,7 +248,9 @@ def render(workspace):
             index=1,
         )
         rows = rows.loc[rows.resolution.eq(resolution)]
-        by_platform = st.checkbox("Separate platforms", value=True, key="diagnostic_platforms")
+        by_platform = st.checkbox(
+            "Separate platforms", value=not explore_calendar, key="diagnostic_platforms"
+        )
         rows = rows.loc[rows.platform.notna() if by_platform else rows.platform.isna()]
         if chosen == "Stake concentration over time":
             metric = "largest_wager_stake_share"

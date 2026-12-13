@@ -105,6 +105,12 @@ def test_dashboard_calendar_flag_and_activity_ignores_performance_threshold(
     app.sidebar.number_input(key="filter_min_wagers").set_value(1000000).run(timeout=30)
     diagnostic = app.selectbox(key="diagnostic_chart")
     assert "Stake concentration over time" in diagnostic.options
+    assert app.sidebar.selectbox(key="filter_signal_saved").label == "Saved filter"
+    diagnostic.select("Cumulative profit by platform").run(timeout=30)
+    assert app.checkbox(key="diagnostic_platforms").value is False
+    app.radio(key="diagnostic_resolution").set_value("D").run(timeout=30)
+    periods = app.selectbox(key="diagnostic_calendar_selection").options
+    assert periods and all("(exclusive)" not in period for period in periods)
     for name in (
         "Cumulative profit by platform",
         "Stake concentration over time",

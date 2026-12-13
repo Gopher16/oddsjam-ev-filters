@@ -252,11 +252,21 @@ def main():
         help="Display threshold for signal and saved-filter cohorts, not a statistical validation gate.",
     )
     controls = st.sidebar.expander("Refine scope") if cfg.workspace_shell else None
+    saved_controls = st.sidebar if cfg.calendar_exploration and page == "Explore history" else None
     if st.session_state.get("decision_workspace") is not None:
-        workspace_sidebar(st.session_state.decision_workspace, run, controls=controls)
+        workspace_sidebar(
+            st.session_state.decision_workspace,
+            run,
+            controls=controls,
+            saved_controls=saved_controls,
+        )
     else:
         sidebar_signal_filters(
-            run, mode, st.session_state.get("filter_product", "all"), controls=controls
+            run,
+            mode,
+            st.session_state.get("filter_product", "all"),
+            controls=controls,
+            saved_controls=saved_controls,
         )
     st.sidebar.caption(
         "Read-only historical research. No filters, tests or trades are changed here."

@@ -159,8 +159,9 @@ volume, stake concentration or weekday/hour activity. Set the flag to
 is independent of the enhanced cohort chart flag.
 
 - Calendar resolution selects a published daily, Monday–Sunday weekly or
-  monthly series. Separate platforms to compare series, or use the
-  prepublished all-platform series. Click a legend entry to isolate it.
+  monthly series. The view starts with the published all-platform series.
+  Turn on **Separate platforms** for venue comparisons, then click a
+  legend entry to isolate its series.
 - Dates describe literal source-calendar attribution. An unobserved
   period breaks the cumulative line. An observed zero is visible.
   Boundary periods can be partial. Published fixed units show their
@@ -170,7 +171,7 @@ is independent of the enhanced cohort chart flag.
   the selected bucket. The performance display minimum does not remove
   low-volume observations.
 - Click a mark or use the period or activity menu to inspect recorded
-  candidates. With a saved filter selected under **Refine scope**, the
+  candidates. With a **Saved filter** selected in the sidebar, the
   chart opens a **Filter investigation** for that exact cohort. The
   investigation uses the published interval and scope. It does not
   recalculate the study's comparisons.

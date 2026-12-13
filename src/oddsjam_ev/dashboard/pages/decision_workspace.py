@@ -36,7 +36,7 @@ def reset():
     )
 
 
-def sidebar(workspace, run, *, controls=None):
+def sidebar(workspace, run, *, controls=None, saved_controls=None):
     """One shared selector set; no data-dependent fitting or hidden intersections."""
     surface = st.sidebar if controls is None else controls
     records = workspace["queues"]["records"] if workspace else []
@@ -56,7 +56,7 @@ def sidebar(workspace, run, *, controls=None):
         if not periods.empty:
             calendar_filters = set(periods.filter_id.dropna())
     selected_saved = st.session_state.get("filter_signal_saved", "all")
-    surface.selectbox(
+    (saved_controls or surface).selectbox(
         "Saved filter",
         [
             "all",
