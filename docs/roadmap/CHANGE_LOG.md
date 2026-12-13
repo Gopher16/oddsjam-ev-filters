@@ -208,5 +208,6 @@ the [R14 plan](pr-plans/R14.md). [Draft PR #48](https://github.com/Gopher16/odds
 R14 merged and its main checks passed. R15 adds opt-in calendar exploration
 and exact period and activity-cohort inspection. It retains literal source
 dates, the period coverage state and the active-day denominator. See the
-[R15 plan](pr-plans/R15.md). Owner visual review is pending on
-[draft PR #49](https://github.com/Gopher16/oddsjam-ev-filters/pull/49).
+[R15 plan](pr-plans/R15.md). The owner reviewed the revised calendar
+controls and approved [PR #49](https://github.com/Gopher16/oddsjam-ev-filters/pull/49)
+for merge on December 13.
