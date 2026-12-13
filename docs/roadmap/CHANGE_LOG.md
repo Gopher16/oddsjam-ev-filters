@@ -211,3 +211,11 @@ dates, the period coverage state and the active-day denominator. See the
 [R15 plan](pr-plans/R15.md). The owner reviewed the revised calendar
 controls and approved [PR #49](https://github.com/Gopher16/oddsjam-ev-filters/pull/49)
 for merge on December 13.
+
+## 2026-12-13 — R16 optional research briefs
+
+R15 merged and its main checks passed. R16 adds an optional local
+questionnaire and immutable brief revisions pinned to verified reports.
+The shortlist retains its published inputs, while reviewed intent is
+saved for later research builds. See the [R16 plan](pr-plans/R16.md).
+The owner completed the brief walkthrough and approved [PR #50](https://github.com/Gopher16/oddsjam-ev-filters/pull/50) on December 13.

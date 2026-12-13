@@ -6,6 +6,8 @@ min_analyzed_wagers: 100
 # Optional enhanced cohort charts in Investigate.
 interactive_diagnostics: false
 calendar_exploration: false
+# Set to a dedicated private local directory to enable the optional questionnaire.
+research_briefs_root: null
 # Explicit optional evidence for the matching historical report; no latest inference.
 evidence_root: data/processed
 evidence_publications:

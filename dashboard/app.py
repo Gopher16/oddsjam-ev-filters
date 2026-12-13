@@ -19,7 +19,7 @@ from oddsjam_ev.dashboard.evidence import (
 )
 from oddsjam_ev.dashboard.explanation_artifacts import load_explanations
 from oddsjam_ev.dashboard.labels import PRODUCTS, report_dates
-from oddsjam_ev.dashboard.pages import task_shell
+from oddsjam_ev.dashboard.pages import research_briefs, task_shell
 from oddsjam_ev.dashboard.pages.decision_workspace import sidebar as workspace_sidebar
 from oddsjam_ev.dashboard.pages.workspace import PAGES, sidebar_signal_filters
 from oddsjam_ev.dashboard.queries import MODE_LABELS, MODES, validate_display_contract
@@ -209,8 +209,13 @@ def main():
         st.error(
             "Explanatory publications could not be verified. Cached model views were cleared; no fallback model or training was used."
         )
+    pages = dict(PAGES)
+    if cfg.research_briefs_root is not None:
+        pages[research_briefs.PAGE] = lambda run, _mode, _limit: research_briefs.render(
+            run, Path(cfg.research_briefs_root)
+        )
     if cfg.workspace_shell:
-        page = task_shell.navigation(PAGES)
+        page = task_shell.navigation(pages)
     else:
         dates = report_dates(run, cfg.display_timezone)
         with st.expander("Source snapshot & scope"):
@@ -221,9 +226,9 @@ def main():
             b.write(dates["Data last received"])
             c.caption("EXPORT DATE")
             c.write(dates["Export date"])
-        if st.session_state.get("page") not in [None, *PAGES]:
+        if st.session_state.get("page") not in [None, *pages]:
             st.session_state.pop("page", None)
-        page = st.sidebar.selectbox("Explore", list(PAGES), key="page")
+        page = st.sidebar.selectbox("Explore", list(pages), key="page")
     st.sidebar.divider()
     mode = st.sidebar.selectbox(
         "Funding",
@@ -278,7 +283,11 @@ def main():
         if page == task_shell.START:
             task_shell.start()
         else:
-            PAGES[page](run, mode, min(cfg.max_display_rows, 20))
+            if page == "Opportunities" and cfg.research_briefs_root is not None:
+                st.button(
+                    research_briefs.PAGE, on_click=task_shell.navigate, args=(research_briefs.PAGE,)
+                )
+            pages[page](run, mode, min(cfg.max_display_rows, 20))
         if page == "Evidence & methodology":
             with st.expander("Technical details · local processing attempts"):
                 st.caption(

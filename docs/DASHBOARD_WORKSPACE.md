@@ -35,6 +35,27 @@ their decoded copies; hashes for these files stay in the verification set.
 A failed check clears the displayed report or attachment and shows its error.
 There is no automatic evidence substitution.
 
+## Optional research briefs
+
+Set `research_briefs_root` in trusted dashboard YAML to a dedicated local
+directory outside the report artifact root. Keep it out of commits and
+shared files. From **Compare hypotheses**, choose **Refine my research**.
+Name the brief, select its goal and products, and open **Advanced scope
+and preferences** for narrower sporting, quote and workflow preferences.
+Blank sporting fields keep their scope broad. Use **Review brief** to see
+the answers and source before **Save reviewed brief**. Notes stay as
+written and any proposed interpretation remains separate from the rules.
+
+A saved brief pins the verified report, source snapshot, canonical bundle
+and filter registry. **Revision history** shows what changed and which
+source each version used. An owner-reported venue access statement is
+different from the recorded venue classification. A separately published
+research build evaluates new constraints and candidate families.
+
+Use `research_briefs_root: null` to hide the questionnaire. The local
+history remains available when it is enabled again. See the
+[R16 walkthrough](roadmap/pr-plans/R16.md#owner-visual-review).
+
 ## R12 owner walkthrough
 
 Use the synthetic 1,000-row validation report prepared with the R10 refresh
