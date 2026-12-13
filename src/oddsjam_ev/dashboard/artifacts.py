@@ -38,6 +38,7 @@ class DashboardConfig:
     workspace_shell: bool = False
     interactive_diagnostics: bool = False
     calendar_exploration: bool = False
+    research_briefs_root: str | None = None
     artifact_root: str = "data/processed/weekly_research"
     max_display_rows: int = 200
     min_analyzed_wagers: int = 100
@@ -61,6 +62,19 @@ class DashboardConfig:
             raise ValueError("Interactive diagnostics must be enabled explicitly with a boolean")
         if type(self.calendar_exploration) is not bool:
             raise ValueError("Calendar exploration must be enabled explicitly with a boolean")
+        if self.research_briefs_root is not None:
+            if (
+                not isinstance(self.research_briefs_root, str)
+                or not self.research_briefs_root.strip()
+            ):
+                raise ValueError("An explicit local research brief root is required")
+            briefs = Path(self.research_briefs_root).resolve()
+            if isinstance(self.artifact_root, str):
+                reports = Path(self.artifact_root).resolve()
+                if briefs.is_relative_to(reports) or reports.is_relative_to(briefs):
+                    raise ValueError("Research briefs require a separate local store")
+            if {".git", ".local", ".codex", ".ssh", ".aws"} & set(briefs.parts):
+                raise ValueError("Invalid research brief root")
         if self.refresh_pipeline_config is not None and (
             not isinstance(self.refresh_pipeline_config, str) or not self.refresh_pipeline_config
         ):
