@@ -29,7 +29,11 @@ from oddsjam_ev.io.source_csv import fingerprint
 
 
 def build_prioritization(
-    discovery: dict, diagnostics: pd.DataFrame, cfg: PrioritizationConfig
+    discovery: dict,
+    diagnostics: pd.DataFrame,
+    cfg: PrioritizationConfig,
+    *,
+    unobserved_parents: frozenset[str] = frozenset(),
 ) -> tuple[dict, dict]:
     """Evaluate every frozen candidate, correct all hypotheses, then curate display.
 
@@ -41,6 +45,9 @@ def build_prioritization(
         Matched verified candidate diagnostics with canonical eligibility preserved.
     cfg : PrioritizationConfig
         Explicit user-approved exploratory gates and correction/presentation policy.
+
+    unobserved_parents : frozenset[str]
+        Explicitly declared empty parents that must reserve full correction slots.
 
     Returns
     -------
@@ -97,7 +104,7 @@ def build_prioritization(
             or len(complement) != check.complement_count
         ):
             raise ValueError("Prioritization partition mismatch")
-        if not parent:
+        if not parent and row.parent_id not in unobserved_parents:
             raise ValueError("Missing frozen filter parent")
         if (
             data.loc[sorted(parent), "execution_status"].ne(row.execution_status).any()

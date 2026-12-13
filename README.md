@@ -45,6 +45,8 @@ file watching is disabled in the repository configuration.
 2. Build canonical wager facts and research from an explicit snapshot and policies.
 3. Publish optional within-filter comparisons, prioritization, complete setup
    sheets, visuals, review queues and explanatory models using explicit builders.
+   [Broad hypotheses](docs/reference/BROAD_DISCOVERY.md) can be published as a separate,
+   predeclared family pinned to a verified report.
 4. Attach exact publications to the dashboard and review candidate evidence.
 5. Freeze a prospective definition, review/approve it, then separately confirm launch.
 6. Capture observations, original-quote checks and outcomes; publish a scheduled review.

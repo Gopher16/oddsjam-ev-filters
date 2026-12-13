@@ -46,6 +46,51 @@ class DiscoveryBudgetExceeded(ValueError):
         super().__init__("Bounded discovery budget exceeded; no partial family published")
 
 
+def reconcile_discovery_inputs(canonical, dimensions, diagnostics, categorical):
+    """Join exact source dimensions and verify matching economics and attribution."""
+    source = canonical["bet_facts"]
+    bridge = canonical["filter_attribution"]
+    for frame in (source, dimensions, diagnostics):
+        if (
+            "bet_id" not in frame
+            or frame.bet_id.isna().any()
+            or frame.bet_id.duplicated().any()
+            or set(frame.bet_id) != set(source.bet_id)
+        ):
+            raise ValueError("Within-filter input identities do not reconcile")
+    if set(categorical) - set(dimensions) or "percentage" not in diagnostics:
+        raise ValueError("Missing exact discovery dimensions")
+    check = [
+        "reported_stake_usd",
+        "reported_profit_usd",
+        "reported_roi_eligible",
+        "execution_status",
+        "product",
+        "namespace",
+        "game_id",
+        "percentage",
+    ]
+    left = diagnostics.set_index("bet_id").sort_index()
+    right = source.set_index("bet_id").sort_index()
+    for column in check:
+        pd.testing.assert_series_equal(left[column], right[column], check_names=False)
+    data = (
+        diagnostics.drop(columns=[d for d in categorical if d in diagnostics])
+        .merge(dimensions[["bet_id", *categorical]], on="bet_id", validate="one_to_one")
+        .set_index("bet_id", drop=False)
+        .rename_axis(None)
+        .sort_index()
+    )
+    if not {"bet_id", "filter_id", "attribution_status"} <= set(bridge) or not set(
+        bridge.bet_id
+    ) <= set(data.bet_id):
+        raise ValueError("Invalid within-filter attribution")
+    resolved = bridge.loc[bridge.attribution_status.eq("resolved"), ["bet_id", "filter_id"]]
+    if resolved.filter_id.isna().any() or resolved.duplicated().any():
+        raise ValueError("Duplicate within-filter membership")
+    return data, resolved
+
+
 def build_within_filter_discovery(
     canonical: dict,
     dimensions: pd.DataFrame,
@@ -99,47 +144,9 @@ def build_within_filter_discovery(
                 }
             )
 
-    source = canonical["bet_facts"]
+    categorical = sorted({d for view in cfg.views for d in view if d != EV_DIMENSION})
+    data, resolved = reconcile_discovery_inputs(canonical, dimensions, diagnostics, categorical)
     bridge = canonical["filter_attribution"]
-    categorical = sorted({d for v in cfg.views for d in v if d != EV_DIMENSION})
-    for frame in (source, dimensions, diagnostics):
-        if (
-            "bet_id" not in frame
-            or frame.bet_id.isna().any()
-            or frame.bet_id.duplicated().any()
-            or set(frame.bet_id) != set(source.bet_id)
-        ):
-            raise ValueError("Within-filter input identities do not reconcile")
-    if set(categorical) - set(dimensions) or "percentage" not in diagnostics:
-        raise ValueError("Missing exact discovery dimensions")
-    check = [
-        "reported_stake_usd",
-        "reported_profit_usd",
-        "reported_roi_eligible",
-        "execution_status",
-        "product",
-        "namespace",
-        "game_id",
-        "percentage",
-    ]
-    left = diagnostics.set_index("bet_id").sort_index()
-    right = source.set_index("bet_id").sort_index()
-    for column in check:
-        pd.testing.assert_series_equal(left[column], right[column], check_names=False)
-    data = (
-        diagnostics.drop(columns=[d for d in categorical if d in diagnostics])
-        .merge(dimensions[["bet_id", *categorical]], on="bet_id", validate="one_to_one")
-        .set_index("bet_id", drop=False)
-        .rename_axis(None)
-        .sort_index()
-    )
-    if not {"bet_id", "filter_id", "attribution_status"} <= set(bridge) or not set(
-        bridge.bet_id
-    ) <= set(data.bet_id):
-        raise ValueError("Invalid within-filter attribution")
-    resolved = bridge.loc[bridge.attribution_status.eq("resolved"), ["bet_id", "filter_id"]]
-    if resolved.filter_id.isna().any() or resolved.duplicated().any():
-        raise ValueError("Duplicate within-filter membership")
     parents = []
     exclusions = []
     members = []

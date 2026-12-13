@@ -39,6 +39,7 @@ class DashboardConfig:
     interactive_diagnostics: bool = False
     calendar_exploration: bool = False
     research_briefs_root: str | None = None
+    research_briefs_demo: bool = False
     artifact_root: str = "data/processed/weekly_research"
     max_display_rows: int = 200
     min_analyzed_wagers: int = 100
@@ -51,6 +52,7 @@ class DashboardConfig:
     decision_records_publication: str | None = None
     evidence_publications: dict = field(default_factory=dict)
     workspace_publications: dict = field(default_factory=dict)
+    broad_discovery_publications: dict[str, str] = field(default_factory=dict)
     explanation_publications: dict = field(default_factory=dict)
 
     def __post_init__(self):
@@ -62,6 +64,8 @@ class DashboardConfig:
             raise ValueError("Interactive diagnostics must be enabled explicitly with a boolean")
         if type(self.calendar_exploration) is not bool:
             raise ValueError("Calendar exploration must be enabled explicitly with a boolean")
+        if type(self.research_briefs_demo) is not bool:
+            raise ValueError("Research brief demo mode requires an explicit boolean")
         if self.research_briefs_root is not None:
             if (
                 not isinstance(self.research_briefs_root, str)
@@ -123,6 +127,14 @@ class DashboardConfig:
                 or not all(isinstance(v, str) and v for v in links.values())
             ):
                 raise ValueError("Explicit queue and visual publication links required")
+        if not isinstance(self.broad_discovery_publications, dict) or any(
+            not ID.fullmatch(str(run_id))
+            or not isinstance(path, str)
+            or not path.strip()
+            or Path(path).is_absolute()
+            for run_id, path in self.broad_discovery_publications.items()
+        ):
+            raise ValueError("Broad discovery needs report IDs and evidence-root relative paths")
         if not isinstance(self.explanation_publications, dict):
             raise ValueError("Explanation publications must be a report mapping")
         for run_id, links in self.explanation_publications.items():

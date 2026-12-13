@@ -219,3 +219,13 @@ questionnaire and immutable brief revisions pinned to verified reports.
 The shortlist retains its published inputs, while reviewed intent is
 saved for later research builds. See the [R16 plan](pr-plans/R16.md).
 The owner completed the brief walkthrough and approved [PR #50](https://github.com/Gopher16/oddsjam-ev-filters/pull/50) on December 13.
+
+## 2026-12-13 — R17 broad hypothesis evaluation
+
+R16 merged and its main checks passed. R17 makes the questionnaire's
+venue guidance visible and adds outcome-independent compound predicate
+validation. R17 also publishes complete predeclared rule families with
+exploratory Holm correction and a verified, read-only inspection view.
+[PR #51](https://github.com/Gopher16/oddsjam-ev-filters/pull/51) is open
+for synthetic dashboard acceptance.
+See the [R17 plan](pr-plans/R17.md).
