@@ -218,4 +218,4 @@ R15 merged and its main checks passed. R16 adds an optional local
 questionnaire and immutable brief revisions pinned to verified reports.
 The shortlist retains its published inputs, while reviewed intent is
 saved for later research builds. See the [R16 plan](pr-plans/R16.md).
-Owner visual review is pending on [draft PR #50](https://github.com/Gopher16/oddsjam-ev-filters/pull/50).
+The owner completed the brief walkthrough and approved [PR #50](https://github.com/Gopher16/oddsjam-ev-filters/pull/50) on December 13.
