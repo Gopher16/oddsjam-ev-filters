@@ -10,6 +10,8 @@ from oddsjam_ev.analysis.compound_predicates import (
     branch_masks,
     normalize_branches,
 )
+from oddsjam_ev.analysis.continuous_ev import parse_ev
+from oddsjam_ev.analysis.multidimensional_config import EV_DIMENSION
 from oddsjam_ev.analysis.multidimensional_discovery import (
     DiscoveryBudgetExceeded,
     reconcile_discovery_inputs,
@@ -80,8 +82,7 @@ def normalize_policy(raw):
     return {**raw, "rules": sorted(rules, key=lambda rule: rule["name"].casefold())}
 
 
-def _venue_requests(venues, parent, data):
-    found = set(parent.sportsbook.dropna())
+def _venue_requests(venues, found, source_venues):
     return [
         {
             "venue": venue,
@@ -90,7 +91,7 @@ def _venue_requests(venues, parent, data):
                 "recorded_exact_venue"
                 if venue in found
                 else "venue_outside_exact_parent"
-                if data.sportsbook.eq(venue).any()
+                if venue in source_venues
                 else "exact_venue_missing_from_source"
             ),
         }
@@ -98,30 +99,33 @@ def _venue_requests(venues, parent, data):
     ]
 
 
-def _brief_fit(brief, scope, branches, parent, data):
+def _brief_fit(brief, scope, branches, parent_venues, source_venues):
     if brief is None:
         return None
     intent = brief["intent"]
-    exact_venues = [
-        next((v for d, _, v in branch if d == "sportsbook"), None) for branch in branches
-    ]
     aligned, conflicts, unevaluated = [], [], []
     (aligned if scope["product"] in intent["products"] else conflicts).append("Product")
     (aligned if scope["filter_id"] == (intent["filter_id"] or None) else conflicts).append(
         "Goal and saved-filter parent"
     )
-    if intent["venues"]:
-        if None in exact_venues:
-            unevaluated.append("Venue fit for branches without an exact venue")
-        elif set(exact_venues) <= set(intent["venues"]):
-            aligned.append("Named venues")
+    for dimension, label, include, exclude in (
+        ("sportsbook", "Named venues", intent["venues"], []),
+        ("sport", "Sports", intent["sports"]["include"], intent["sports"]["exclude"]),
+        ("league", "Leagues", intent["leagues"]["include"], intent["leagues"]["exclude"]),
+        ("market_family", "Markets", intent["markets"]["include"], intent["markets"]["exclude"]),
+    ):
+        if not (include or exclude):
+            continue
+        terms = [next((v for d, _, v in branch if d == dimension), None) for branch in branches]
+        known = set(terms) - {None}
+        if (include and known - set(include)) or known.intersection(exclude):
+            conflicts.append(label + " · a branch declares a value outside the brief")
+        elif None in terms:
+            unevaluated.append(label + " · at least one branch leaves the field broad")
         else:
-            conflicts.append("Named venues")
+            aligned.append(label)
     defaults = initial_intent()
     for key, label in (
-        ("sports", "Sport constraints"),
-        ("leagues", "League constraints"),
-        ("markets", "Market constraints"),
         ("ranges", "Numeric constraints"),
         ("timing", "Timing"),
         ("breadth", "Research breadth"),
@@ -142,8 +146,20 @@ def _brief_fit(brief, scope, branches, parent, data):
         "conflicts": conflicts,
         "unevaluated": unevaluated,
         "owner_reported_access": intent["access"],
-        "requested_venues": _venue_requests(intent["venues"], parent, data),
+        "requested_venues": _venue_requests(intent["venues"], parent_venues, source_venues),
     }
+
+
+def _field_coverage(parent, branches):
+    rows = []
+    for dimension in sorted({d for branch in branches for d, _, _ in branch}):
+        if dimension == EV_DIMENSION:
+            available = parse_ev(parent.percentage).ev_status.eq("valid")
+        else:
+            values = parent[dimension].astype("string").str.strip().str.casefold()
+            available = values.notna() & ~values.isin(UNAVAILABLE)
+        rows.append({"field": dimension, "available": int(available.sum()), "total": len(parent)})
+    return rows
 
 
 def build_broad_discovery(canonical, dimensions, diagnostics, policy, sizing, lineage, brief=None):
@@ -166,6 +182,7 @@ def build_broad_discovery(canonical, dimensions, diagnostics, policy, sizing, li
         spend("memberships", len(group))
         members.extend((ident, role, bet) for bet in group.bet_id)
 
+    source_venues = set(data.sportsbook.dropna())
     scopes = data.groupby(["execution_status", "product"], sort=True).indices
     filter_ids = resolved.groupby("filter_id").bet_id.agg(set).to_dict()
     parents, rules, components, comparisons = {}, [], [], []
@@ -180,10 +197,11 @@ def build_broad_discovery(canonical, dimensions, diagnostics, policy, sizing, li
                 spend("scan_rows", len(parent))
                 parent = parent.loc[parent.bet_id.isin(filter_ids.get(filter_id, set()))]
             record(parent_id, "parent", parent)
-            parents[parent_id] = (scope, parent)
-        _, parent = parents[parent_id]
+            parents[parent_id] = (scope, parent, set(parent.sportsbook.dropna()))
+        _, parent, _ = parents[parent_id]
         branches = rule["branches"]
-        spend("scan_rows", len(parent) * (1 + sum(map(len, branches))))
+        dimensions_used = {d for branch in branches for d, _, _ in branch}
+        spend("scan_rows", len(parent) * (1 + len(dimensions_used) + sum(map(len, branches))))
         ident = "rule:" + fingerprint({"parent": parent_id, "branches": branches})
         combined = pd.Series(False, index=parent.index)
         for branch, matches in zip(branches, branch_masks(parent, branches), strict=True):
@@ -226,7 +244,9 @@ def build_broad_discovery(canonical, dimensions, diagnostics, policy, sizing, li
         },
         diagnostics,
         INFERENCE,
-        unobserved_parents=frozenset(ident for ident, (_, group) in parents.items() if group.empty),
+        unobserved_parents=frozenset(
+            ident for ident, (_, group, _) in parents.items() if group.empty
+        ),
     )
 
     def describe(group):
@@ -242,15 +262,16 @@ def build_broad_discovery(canonical, dimensions, diagnostics, policy, sizing, li
 
     rule_rows = []
     for row, branches, subgroup, complement in rules:
-        scope, parent = parents[row["parent_id"]]
+        scope, parent, parent_venues = parents[row["parent_id"]]
         named = {v for branch in branches for d, _, v in branch if d == "sportsbook"}
         rule_rows.append(
             {
                 **row,
                 "branches": branches,
                 "source_status": "unobserved_parent" if parent.empty else "observed_parent",
-                "venue_coverage": _venue_requests(named, parent, data),
-                "brief_fit": _brief_fit(brief, scope, branches, parent, data),
+                "field_coverage": _field_coverage(parent, branches),
+                "venue_coverage": _venue_requests(named, parent_venues, source_venues),
+                "brief_fit": _brief_fit(brief, scope, branches, parent_venues, source_venues),
                 "subgroup": describe(subgroup),
                 "complement": describe(complement),
             }
@@ -258,7 +279,7 @@ def build_broad_discovery(canonical, dimensions, diagnostics, policy, sizing, li
     return {
         "parents": [
             {"parent_id": ident, **scope, "evidence": describe(group)}
-            for ident, (scope, group) in parents.items()
+            for ident, (scope, group, _) in parents.items()
         ],
         "rules": rule_rows,
         "components": [
