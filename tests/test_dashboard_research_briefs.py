@@ -29,6 +29,22 @@ def test_review_and_save_brief_without_mutating_publication(
     baseline_shortlist = [item.value for item in app.markdown]
     app.button(key="task-Refine my research").click().run()
     assert not app.error and not app.exception
+    assert any("Separate multiple names with commas" in item.value for item in app.caption)
+    assert not any("fictional venue names" in item.value for item in app.caption)
+    config.write_text(
+        yaml.safe_dump(
+            asdict(
+                replace(
+                    cfg,
+                    workspace_shell=True,
+                    research_briefs_root=str(root),
+                    research_briefs_demo=True,
+                )
+            )
+        )
+    )
+    app.run()
+    assert any("Book and Other are fictional venue names" in item.value for item in app.caption)
 
     def field(label, widgets):
         return next(item for item in widgets if item.label == label)

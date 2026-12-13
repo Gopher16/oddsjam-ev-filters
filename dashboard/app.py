@@ -212,7 +212,7 @@ def main():
     pages = dict(PAGES)
     if cfg.research_briefs_root is not None:
         pages[research_briefs.PAGE] = lambda run, _mode, _limit: research_briefs.render(
-            run, Path(cfg.research_briefs_root)
+            run, Path(cfg.research_briefs_root), demo=cfg.research_briefs_demo
         )
     if cfg.workspace_shell:
         page = task_shell.navigation(pages)

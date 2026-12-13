@@ -39,6 +39,7 @@ class DashboardConfig:
     interactive_diagnostics: bool = False
     calendar_exploration: bool = False
     research_briefs_root: str | None = None
+    research_briefs_demo: bool = False
     artifact_root: str = "data/processed/weekly_research"
     max_display_rows: int = 200
     min_analyzed_wagers: int = 100
@@ -62,6 +63,8 @@ class DashboardConfig:
             raise ValueError("Interactive diagnostics must be enabled explicitly with a boolean")
         if type(self.calendar_exploration) is not bool:
             raise ValueError("Calendar exploration must be enabled explicitly with a boolean")
+        if type(self.research_briefs_demo) is not bool:
+            raise ValueError("Research brief demo mode requires an explicit boolean")
         if self.research_briefs_root is not None:
             if (
                 not isinstance(self.research_briefs_root, str)

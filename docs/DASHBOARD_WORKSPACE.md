@@ -42,7 +42,12 @@ directory outside the report artifact root. Keep it out of commits and
 shared files. From **Compare hypotheses**, choose **Refine my research**.
 Name the brief, select its goal and products, and open **Advanced scope
 and preferences** for narrower sporting, quote and workflow preferences.
-Blank sporting fields keep their scope broad. Use **Review brief** to see
+Enter sportsbook or exchange names as listed in the report, separated by
+commas. Leave **Venues of interest** blank to keep the scope broad.
+**Access to named venues** records your access separately. Set
+`research_briefs_demo: true` only in the synthetic preview to explain
+its fictional venue names. Blank sporting fields keep their scope broad.
+Use **Review brief** to see
 the answers and source before **Save reviewed brief**. Notes stay as
 written and any proposed interpretation remains separate from the rules.
 

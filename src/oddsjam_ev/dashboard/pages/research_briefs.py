@@ -92,7 +92,7 @@ def _range_controls(ranges):
     return result
 
 
-def _form(default, filters, goal, key):
+def _form(default, filters, goal, key, *, demo):
     with st.form(key):
         intent = {"goal": goal}
         intent["name"] = st.text_input("Brief name", default["name"], max_chars=140)
@@ -123,8 +123,14 @@ def _form(default, filters, goal, key):
         intent["venues"] = _items(
             "Venues of interest",
             default["venues"],
-            help="Comma-separated names. Leave blank for broad venue scope.",
+            placeholder="Example: DraftKings, FanDuel",
         )
+        st.caption(
+            "Optional. Enter sportsbook or exchange names as they appear in your report. "
+            "Separate multiple names with commas. Leave blank to keep venue scope broad."
+        )
+        if demo:
+            st.caption("In the synthetic demo report, Book and Other are fictional venue names.")
         intent["access"] = _select(
             st,
             "Access to named venues",
@@ -132,10 +138,11 @@ def _form(default, filters, goal, key):
             default["access"],
             {
                 "unknown": "Unknown",
-                "reported_access": "I report access",
+                "reported_access": "I have access (self-reported)",
                 "unavailable": "Unavailable",
             },
         )
+        st.caption("Record your access to the venues you entered above. Choose Unknown if unsure.")
         intent["notes"] = st.text_area("Research notes", default["notes"], max_chars=4000)
         with st.expander("Advanced scope and preferences"):
             st.caption("Blank sport, league, and market fields keep the scope broad.")
@@ -259,7 +266,7 @@ def _source(run, canonical):
     )
 
 
-def render(run, root: Path):
+def render(run, root: Path, *, demo=False):
     st.header(PAGE)
     st.caption(
         "Save a private research brief tied to this report. The shortlist keeps its published scope, "
@@ -313,7 +320,7 @@ def render(run, root: Path):
         format_func=GOAL_LABELS.__getitem__,
         key=f"research_brief_goal_{suffix}",
     )
-    if answers := _form(draft, filters, goal, f"research_brief_form_{suffix}"):
+    if answers := _form(draft, filters, goal, f"research_brief_form_{suffix}", demo=demo):
         st.session_state.pop(PREVIEW, None)
         try:
             intent = validate_brief(answers)
