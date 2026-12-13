@@ -146,7 +146,7 @@ def _signal_sections(frame, *, loss=False):
             _card(row, loss=loss)
 
 
-def sidebar_signal_filters(run, mode, product, *, controls=None):
+def sidebar_signal_filters(run, mode, product, *, controls=None, saved_controls=None):
     """Place simultaneous signal controls beside funding/product selections."""
     surface = st.sidebar if controls is None else controls
     registry = {
@@ -154,8 +154,8 @@ def sidebar_signal_filters(run, mode, product, *, controls=None):
         for f in run.manifests["canonical"]["specification"]["filter_registry"]["filters"]
     }
     available = set(run.tables["atlas"]["filter_segment_diagnostics"].filter_id)
-    surface.selectbox(
-        "Filter",
+    (saved_controls or surface).selectbox(
+        "Saved filter" if saved_controls is not None else "Filter",
         ["all", *sorted(k for k in registry if k in available)],
         format_func=lambda v: "All saved filters" if v == "all" else registry[v],
         key="filter_signal_saved",

@@ -37,6 +37,7 @@ class DashboardConfig:
     refresh_pipeline_config: str | None = None
     workspace_shell: bool = False
     interactive_diagnostics: bool = False
+    calendar_exploration: bool = False
     artifact_root: str = "data/processed/weekly_research"
     max_display_rows: int = 200
     min_analyzed_wagers: int = 100
@@ -58,6 +59,8 @@ class DashboardConfig:
             raise ValueError("Workspace shell must be enabled explicitly with a boolean")
         if type(self.interactive_diagnostics) is not bool:
             raise ValueError("Interactive diagnostics must be enabled explicitly with a boolean")
+        if type(self.calendar_exploration) is not bool:
+            raise ValueError("Calendar exploration must be enabled explicitly with a boolean")
         if self.refresh_pipeline_config is not None and (
             not isinstance(self.refresh_pipeline_config, str) or not self.refresh_pipeline_config
         ):
