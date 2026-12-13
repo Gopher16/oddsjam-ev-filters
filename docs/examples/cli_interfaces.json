@@ -1,5 +1,21 @@
 [
   {
+    "script": "scripts/build_broad_discovery.py",
+    "command": [],
+    "options": [
+      "--report-root",
+      "--run-id",
+      "--policy",
+      "--output-root",
+      "--brief-root",
+      "--brief-id",
+      "--brief-version-id"
+    ],
+    "docs": [
+      "docs/reference/BROAD_DISCOVERY.md"
+    ]
+  },
+  {
     "script": "scripts/build_canonical_facts.py",
     "command": [],
     "options": [
