@@ -40,6 +40,8 @@ class DashboardConfig:
     calendar_exploration: bool = False
     research_briefs_root: str | None = None
     research_briefs_demo: bool = False
+    suggestion_journal_root: str | None = None
+    suggestion_experiment_root: str | None = None
     artifact_root: str = "data/processed/weekly_research"
     max_display_rows: int = 200
     min_analyzed_wagers: int = 100
@@ -80,6 +82,19 @@ class DashboardConfig:
                     raise ValueError("Research briefs require a separate local store")
             if {".git", ".local", ".codex", ".ssh", ".aws"} & set(briefs.parts):
                 raise ValueError("Invalid research brief root")
+        for location in (self.suggestion_journal_root, self.suggestion_experiment_root):
+            if location is None:
+                continue
+            if not isinstance(location, str) or not location.strip():
+                raise ValueError("Use an explicit local suggestion or experiment journal.")
+            journal = Path(location).resolve()
+            reports = Path(self.artifact_root).resolve()
+            if journal.is_relative_to(reports) or reports.is_relative_to(journal):
+                raise ValueError("Suggestion and experiment journals require private local roots.")
+            if {".git", ".aws", ".local", ".codex", ".ssh"} & set(journal.parts):
+                raise ValueError("Use private journal roots outside credential directories.")
+        if self.suggestion_experiment_root and not self.suggestion_journal_root:
+            raise ValueError("Suggestion follow-through requires an explicit decision journal.")
         if self.refresh_pipeline_config is not None and (
             not isinstance(self.refresh_pipeline_config, str) or not self.refresh_pipeline_config
         ):

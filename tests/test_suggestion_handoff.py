@@ -141,7 +141,7 @@ def test_global_rule_requires_exact_parent_and_ready_definition(tmp_path, monkey
         verify_handoff(evidence, incomplete, c["discovery"], c["configuration"])
 
 
-def test_link_approval_and_registration_then_stale_handoff(tmp_path, monkeypatch):
+def reviewed_handoff(tmp_path, monkeypatch):
     c = build_handoff(tmp_path, monkeypatch)
     linked = link_suggestion(
         c["root"],
@@ -180,10 +180,27 @@ def test_link_approval_and_registration_then_stale_handoff(tmp_path, monkeypatch
         review["event_id"],
     )
     assert approved["suggestion_event_id"] == linked["event_id"]
-    register = lambda target: register_experiment(  # noqa: E731
-        target, bundle, c["root"], p, approved["event_id"], protocol, "Owner", "Register proposal"
-    )
+
+    def register(target):
+        return register_experiment(
+            target,
+            bundle,
+            c["root"],
+            p,
+            approved["event_id"],
+            protocol,
+            "Owner",
+            "Register proposal",
+        )
+
     registered = register(c["study"])
+    return {**c, "registration": registered, "register_again": register, "protocol": protocol}
+
+
+def test_link_approval_and_registration_then_stale_handoff(tmp_path, monkeypatch):
+    c = reviewed_handoff(tmp_path, monkeypatch)
+    registered = c["registration"]
+    linked = next(row for row in read_review_journal(c["root"]) if row.get("action") == "LINK")
     before = (c["study"] / "00000001.json").read_bytes()
     record_suggestion_review(
         c["root"],
@@ -194,7 +211,7 @@ def test_link_approval_and_registration_then_stale_handoff(tmp_path, monkeypatch
         linked["event_id"],
     )
     with pytest.raises(ValueError, match="handoff is stale"):
-        register(tmp_path / "other-experiments")
+        c["register_again"](tmp_path / "other-experiments")
     from oddsjam_ev.io.experiment_register import record_experiment_event
 
     with pytest.raises(ValueError, match="handoff is stale"):
