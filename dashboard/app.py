@@ -19,7 +19,13 @@ from oddsjam_ev.dashboard.evidence import (
 )
 from oddsjam_ev.dashboard.explanation_artifacts import load_explanations
 from oddsjam_ev.dashboard.labels import PRODUCTS, report_dates
-from oddsjam_ev.dashboard.pages import broad_discovery, research_briefs, task_shell
+from oddsjam_ev.dashboard.pages import (
+    broad_discovery,
+    decision_workspace,
+    research_briefs,
+    research_queue,
+    task_shell,
+)
 from oddsjam_ev.dashboard.pages.decision_workspace import sidebar as workspace_sidebar
 from oddsjam_ev.dashboard.pages.workspace import PAGES, sidebar_signal_filters
 from oddsjam_ev.dashboard.queries import MODE_LABELS, MODES, validate_display_contract
@@ -214,9 +220,17 @@ def main():
         pages[research_briefs.PAGE] = lambda run, _mode, _limit: research_briefs.render(
             run, Path(cfg.research_briefs_root), demo=cfg.research_briefs_demo
         )
-    if attachment := cfg.broad_discovery_publications.get(run.result["run_id"]):
+    run_id = run.result["run_id"]
+    if attachment := cfg.broad_discovery_publications.get(run_id):
         pages[broad_discovery.PAGE] = lambda run, _mode, _limit: broad_discovery.render(
             run, Path(cfg.evidence_root), attachment
+        )
+    if queue_attachment := cfg.research_queue_publications.get(run_id):
+        pages["Opportunities"] = lambda run, mode, limit: decision_workspace.opportunities(
+            run, mode, limit, research_queue_attached=True
+        )
+        pages[research_queue.PAGE] = lambda run, _mode, _limit: research_queue.render(
+            run, Path(cfg.evidence_root), queue_attachment, attachment
         )
     if cfg.workspace_shell:
         page = task_shell.navigation(pages)
@@ -288,7 +302,7 @@ def main():
             task_shell.start()
         else:
             if page == "Opportunities":
-                for route in (research_briefs.PAGE, broad_discovery.PAGE):
+                for route in (research_queue.PAGE, research_briefs.PAGE, broad_discovery.PAGE):
                     if route in pages:
                         st.button(route, on_click=task_shell.navigate, args=(route,))
             pages[page](run, mode, min(cfg.max_display_rows, 20))

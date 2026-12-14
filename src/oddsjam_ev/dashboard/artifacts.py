@@ -53,6 +53,7 @@ class DashboardConfig:
     evidence_publications: dict = field(default_factory=dict)
     workspace_publications: dict = field(default_factory=dict)
     broad_discovery_publications: dict[str, str] = field(default_factory=dict)
+    research_queue_publications: dict[str, str] = field(default_factory=dict)
     explanation_publications: dict = field(default_factory=dict)
 
     def __post_init__(self):
@@ -127,14 +128,21 @@ class DashboardConfig:
                 or not all(isinstance(v, str) and v for v in links.values())
             ):
                 raise ValueError("Explicit queue and visual publication links required")
-        if not isinstance(self.broad_discovery_publications, dict) or any(
-            not ID.fullmatch(str(run_id))
-            or not isinstance(path, str)
-            or not path.strip()
-            or Path(path).is_absolute()
-            for run_id, path in self.broad_discovery_publications.items()
-        ):
-            raise ValueError("Broad discovery needs report IDs and evidence-root relative paths")
+        for mappings in (self.broad_discovery_publications, self.research_queue_publications):
+            if not isinstance(mappings, dict) or any(
+                not ID.fullmatch(str(run_id))
+                or not isinstance(path, str)
+                or not path.strip()
+                or Path(path).is_absolute()
+                for run_id, path in mappings.items()
+            ):
+                raise ValueError(
+                    "Research attachments need report IDs and evidence-root relative paths"
+                )
+        if not self.research_queue_publications.keys() <= self.broad_discovery_publications.keys():
+            raise ValueError(
+                "Research queues require a broad discovery publication for the same report"
+            )
         if not isinstance(self.explanation_publications, dict):
             raise ValueError("Explanation publications must be a report mapping")
         for run_id, links in self.explanation_publications.items():
