@@ -1,5 +1,36 @@
 [
   {
+    "script": "scripts/manage_research_suggestions.py",
+    "command": ["save"],
+    "options": [
+      "--report-root",
+      "--run-id",
+      "--broad",
+      "--queue",
+      "--candidate-id",
+      "--expected-event",
+      "--brief-version-id"
+    ],
+    "docs": [
+      "docs/reference/SUGGESTION_HISTORY.md"
+    ]
+  },
+  {
+    "script": "scripts/manage_research_suggestions.py",
+    "command": ["link"],
+    "options": [
+      "--definitions",
+      "--definition-register",
+      "--version-id",
+      "--discovery",
+      "--configuration",
+      "--experiments"
+    ],
+    "docs": [
+      "docs/reference/SUGGESTION_HISTORY.md"
+    ]
+  },
+  {
     "script": "scripts/build_research_queue.py",
     "command": [],
     "options": [

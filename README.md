@@ -48,6 +48,8 @@ file watching is disabled in the repository configuration.
    [Broad hypotheses](docs/reference/BROAD_DISCOVERY.md) can be published as a separate,
    predeclared family pinned to a verified report. The [research queue](docs/reference/RESEARCH_QUEUE.md)
    uses that published family to propose a small set of distinct paper reviews.
+   [Suggestion history](docs/reference/SUGGESTION_HISTORY.md) records reviews and links
+   supported ideas to existing paper definitions and study events.
 4. Attach exact publications to the dashboard and review candidate evidence.
 5. Freeze a prospective definition, review/approve it, then separately confirm launch.
 6. Capture observations, original-quote checks and outcomes; publish a scheduled review.
