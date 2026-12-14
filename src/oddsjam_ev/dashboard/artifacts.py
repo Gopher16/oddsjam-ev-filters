@@ -37,6 +37,7 @@ class DashboardConfig:
     refresh_pipeline_config: str | None = None
     workspace_shell: bool = False
     study_stages: bool = False
+    study_review: bool = False
     interactive_diagnostics: bool = False
     calendar_exploration: bool = False
     research_briefs_root: str | None = None
@@ -66,6 +67,8 @@ class DashboardConfig:
             raise ValueError("Workspace shell must be enabled explicitly with a boolean")
         if type(self.study_stages) is not bool or (self.study_stages and not self.workspace_shell):
             raise ValueError("Study stages require explicit opt-in and the workspace shell")
+        if type(self.study_review) is not bool or (self.study_review and not self.study_stages):
+            raise ValueError("Study review requires explicit opt-in and study stages")
         if type(self.interactive_diagnostics) is not bool:
             raise ValueError("Interactive diagnostics must be enabled explicitly with a boolean")
         if type(self.calendar_exploration) is not bool:
