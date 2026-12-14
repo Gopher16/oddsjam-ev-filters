@@ -23,6 +23,9 @@ stage still follows the confirmed application history. A pilot expiry prompts
 review and does not assert external retirement. Previous periods stay
 inspectable. Pending and unavailable evidence remain visible.
 
+Enable [study review](STUDY_REVIEW.md) for linked trends, support and pinned
+review evidence.
+
 ## Record an operator decision for a paper TEST
 
 First use the existing `ENROLL` command to record the decision-time observation,

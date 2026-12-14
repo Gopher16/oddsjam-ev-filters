@@ -14,6 +14,17 @@ def paper_tests(run, mode, limit):
     stage_view = st.session_state.get("study_stages", False)
 
     st.header("Active studies" if task_shell else "Prospective paper tests")
+    if (
+        st.session_state.get("study_review")
+        and st.radio(
+            "Study workspace", ["Stages and evidence", "Trends and reviews"], horizontal=True
+        )
+        == "Trends and reviews"
+    ):
+        from oddsjam_ev.dashboard.pages.study_review import render
+
+        render(mode, limit)
+        return
     st.caption(
         "Frozen plans for future paper tracking. Saving a definition does not approve, launch or enroll an experiment."
     )
