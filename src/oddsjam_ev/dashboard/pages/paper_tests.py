@@ -178,8 +178,23 @@ def paper_tests(run, mode, limit):
             table = table.loc[table.definition_version_id.eq(selected)]
             st.write("**" + label + "**")
             if name == "prospective_metrics":
-                chart = table.loc[table.cohort.eq("all_captured_hypothetical")].set_index("arm")
-                st.bar_chart(chart[["stake_weighted_roi", "equal_stake_mean_return"]])
+                chart = table.loc[
+                    table.cohort.eq("all_captured_hypothetical"),
+                    ["arm", "stake_weighted_roi", "equal_stake_mean_return"],
+                ].rename(
+                    columns={
+                        "arm": "Cohort",
+                        "stake_weighted_roi": "Stake-weighted ROI",
+                        "equal_stake_mean_return": "Equal-stake return",
+                    }
+                )
+                returns = chart.melt(
+                    id_vars="Cohort", var_name="Measure", value_name="Return"
+                ).dropna(subset=["Return"])
+                if returns.empty:
+                    st.info("Returns are unavailable with the current settlement evidence.")
+                else:
+                    st.bar_chart(returns, x="Cohort", y="Return", color="Measure", stack=False)
             st.dataframe(table.head(limit), hide_index=True)
         st.caption(
             "Returns are fractions (0.03 = 3%). Fixed paper stakes; voids excluded, pushes included. Parent overlaps subgroup/complement. Failed or unknown quotes remain hypothetical; no fills, pooled versions or promotion are inferred."

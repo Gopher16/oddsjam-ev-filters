@@ -148,6 +148,14 @@ def test_dashboard_stage_cards_pin_decisions_and_confirmed_prod(tmp_path, monkey
         "Total opportunities and unrecorded passes are unknown" in e.value for e in app.caption
     )
     assert any("Operator-confirmed application" in e.value for e in app.markdown)
+    assert any(
+        "Returns are unavailable with the current settlement evidence." == e.value for e in app.info
+    )
+    assert not app.get("arrow_vega_lite_chart")
+    assert any(
+        "No lifecycle review decision is linked to this definition version." == e.value
+        for e in app.info
+    )
     assert any("$12.00" in table.value.to_string() for table in app.table)
     assert any("$4.00" in table.value.to_string() for table in app.table)
     assert any("Unknown" in table.value.to_string() for table in app.table)
