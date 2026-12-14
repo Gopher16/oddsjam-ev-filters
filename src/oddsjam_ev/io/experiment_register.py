@@ -27,7 +27,11 @@ import pandas as pd
 
 from oddsjam_ev.analysis.experiment_config import ExperimentPolicy, aware, validate_protocol
 from oddsjam_ev.analysis.experiments import STATES, enrollment_timing, replay_experiments
-from oddsjam_ev.io.decision_register import read_decisions
+from oddsjam_ev.io.decision_register import (
+    current_definition_handoff,
+    read_review_journal,
+    verify_current_linked_definition,
+)
 from oddsjam_ev.io.manifests import write_json, writer_lock
 from oddsjam_ev.io.recommendations import load_recommendations
 from oddsjam_ev.io.source_csv import fingerprint
@@ -163,12 +167,14 @@ def register_experiment(
     if any(protocol.get(k) != v for k, v in json.loads(proposal.prospective_protocol_json).items()):
         raise ValueError("Material protocol changes require a new approval")
     # Serialize against review updates while reading current approval.
-    with writer_lock(decisions):
-        review = read_decisions(decisions)
+    with ExitStack() as locks:
+        locks.enter_context(writer_lock(decisions))
+        review = read_review_journal(decisions)
         matching = [
             e
             for e in review
-            if e["recommendation_bundle_id"] == bundle_id and e["proposal_id"] == proposal_id
+            if e.get("recommendation_bundle_id") == bundle_id
+            and e.get("proposal_id") == proposal_id
         ]
         if (
             not matching
@@ -176,6 +182,17 @@ def register_experiment(
             or matching[-1]["to_status"] != "APPROVED"
         ):
             raise ValueError("Current exact approval required")
+        handoff = current_definition_handoff(review, protocol)
+        if handoff is not None:
+            if matching[-1].get("suggestion_event_id") != handoff["event_id"]:
+                raise ValueError(
+                    "The proposal approval must follow the current suggestion handoff."
+                )
+            definition_root = Path(handoff["payload"]["definition_register_path"])
+            if definition_root == root.resolve():
+                raise ValueError("Use a separate experiment journal.")
+            locks.enter_context(writer_lock(definition_root))
+            verify_current_linked_definition(handoff)
         now = utc_now()
         if aware(matching[-1]["recorded_at"]) > aware(now) or aware(
             protocol["planned_start_utc"]
@@ -272,11 +289,12 @@ def record_experiment_event(
             raise ValueError("Stale experiment event version")
         if needs_approval:
             registration = item["registration"]["payload"]
+            review = read_review_journal(review_root)
             matching = [
                 e
-                for e in read_decisions(review_root)
-                if e["recommendation_bundle_id"] == registration["recommendation_bundle_id"]
-                and e["proposal_id"] == registration["proposal_id"]
+                for e in review
+                if e.get("recommendation_bundle_id") == registration["recommendation_bundle_id"]
+                and e.get("proposal_id") == registration["proposal_id"]
             ]
             if (
                 not matching
@@ -286,6 +304,17 @@ def record_experiment_event(
                 raise ValueError(
                     "Experiment approval was superseded; new enrollment or launch is blocked"
                 )
+            if kind == "TRANSITION" and item["launch"] is None:
+                handoff = current_definition_handoff(review, item["protocol"])
+                if handoff is not None:
+                    if matching[-1].get("suggestion_event_id") != handoff["event_id"]:
+                        raise ValueError(
+                            "First launch requires approval of the current suggestion handoff."
+                        )
+                    stack.enter_context(
+                        writer_lock(Path(handoff["payload"]["definition_register_path"]))
+                    )
+                    verify_current_linked_definition(handoff)
         now = utc_now()
         protocol = item["protocol"]
         payload = dict(payload)

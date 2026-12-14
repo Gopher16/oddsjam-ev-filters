@@ -120,6 +120,54 @@ def append_review_event(root, events, fields, reviewer, rationale):
     return event
 
 
+def current_definition_handoff(events, protocol):
+    """Find the active handoff only when the operational protocol pins the same definition."""
+    if protocol.get("contract_version") != 2:
+        return None
+    version = protocol["definition"]["version_id"]
+    links = [
+        event
+        for event in events
+        if event.get("kind") == "RESEARCH_SUGGESTION"
+        and event["action"] == "LINK"
+        and event["payload"]["definition_version_id"] == version
+    ]
+    if not links:
+        return None
+    link = links[0]
+    latest = next(
+        event for event in reversed(events) if event.get("suggestion_key") == link["suggestion_key"]
+    )
+    if (
+        latest["event_id"] != link["event_id"]
+        or protocol["definition_publication_id"] != link["payload"]["definition_publication_id"]
+        or fingerprint(protocol["definition"]["protocol"]) != link["payload"]["protocol_sha256"]
+    ):
+        raise ValueError("Suggestion handoff is stale or pinned to another definition publication.")
+    return link
+
+
+def verify_current_linked_definition(link):
+    """Verify the bound definition is still current under its journal lock."""
+    from oddsjam_ev.io.paper_definitions import read_definitions
+
+    payload = link["payload"]
+    current = next(
+        (
+            row
+            for row in reversed(read_definitions(Path(payload["definition_register_path"])))
+            if row["test_key"] == payload["test_key"]
+        ),
+        None,
+    )
+    if (
+        current is None
+        or current["version_id"] != payload["definition_version_id"]
+        or fingerprint(current["protocol"]) != payload["protocol_sha256"]
+    ):
+        raise ValueError("Paper definition changed after suggestion handoff.")
+
+
 def record_decision(
     root: Path,
     bundle: Path,
@@ -178,17 +226,22 @@ def record_decision(
             not bool(row.approval_allowed) or json.loads(row.approval_blockers_json)
         ):
             raise ValueError("Proposal approval requirements are incomplete")
-        return append_review_event(
-            root,
-            events,
-            {
-                "recommendation_bundle_id": bundle_id,
-                "source_report_id": row.source_report_id,
-                "proposal_id": proposal_id,
-                "from_status": state,
-                "to_status": to_status,
-                "approval_scope": row.approval_scope,
-            },
-            reviewer,
-            rationale,
-        )
+        fields = {
+            "recommendation_bundle_id": bundle_id,
+            "source_report_id": row.source_report_id,
+            "proposal_id": proposal_id,
+            "from_status": state,
+            "to_status": to_status,
+            "approval_scope": row.approval_scope,
+        }
+        if to_status == "APPROVED":
+            protocol = json.loads(row.prospective_protocol_json)
+            if protocol.get("contract_version") == 2:
+                fields["definition_version_id"] = protocol["definition"]["version_id"]
+                link = current_definition_handoff(events, protocol)
+                if link:
+                    fields["suggestion_event_id"] = link["event_id"]
+                    with writer_lock(Path(link["payload"]["definition_register_path"])):
+                        verify_current_linked_definition(link)
+                        return append_review_event(root, events, fields, reviewer, rationale)
+        return append_review_event(root, events, fields, reviewer, rationale)

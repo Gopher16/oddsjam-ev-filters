@@ -10,6 +10,7 @@ from oddsjam_ev.io.research_suggestions import (
     save_suggestion,
     suggestion_events,
 )
+from oddsjam_ev.io.suggestion_handoff import link_suggestion
 
 
 def _review_args(parser, *, require_latest):
@@ -38,6 +39,11 @@ def main():
     review.add_argument(
         "--action", choices=["reject", "defer", "no-change", "modify"], required=True
     )
+    link = commands.add_parser("link", help="Bind the current revision to verified paper setup")
+    _review_args(link, require_latest=True)
+    for arg in ("definitions", "definition-register", "discovery", "configuration", "experiments"):
+        link.add_argument("--" + arg, type=Path, required=True)
+    link.add_argument("--version-id", required=True)
     listing = commands.add_parser("list", help="Read verified suggestion history")
     listing.add_argument("--key")
     args = parser.parse_args()
@@ -67,6 +73,20 @@ def main():
                 args.actor,
                 args.rationale,
                 args.expected_event,
+            )
+        elif args.command == "link":
+            result = link_suggestion(
+                args.register,
+                args.key,
+                args.expected_event,
+                args.actor,
+                args.rationale,
+                definitions=args.definitions,
+                definition_register=args.definition_register,
+                version_id=args.version_id,
+                discovery=args.discovery,
+                configuration=args.configuration,
+                experiments=args.experiments,
             )
         else:
             result = [

@@ -1,5 +1,6 @@
 """Replay suggestion revisions and human dispositions in the existing decision journal."""
 
+from oddsjam_ev.analysis.experiment_config import aware
 from oddsjam_ev.analysis.paper_definitions import KEY
 from oddsjam_ev.io.source_csv import fingerprint
 
@@ -25,6 +26,7 @@ LINK_FIELDS = {
     "baseline",
     "protocol_sha256",
     "discovery_publication_id",
+    "definition_register_path",
 }
 
 
@@ -36,6 +38,8 @@ def apply_suggestion(event, heads, linked):
     prior = heads.get(key)
     if event["prior_suggestion_event_id"] != (prior["event_id"] if prior else None):
         raise ValueError("Suggestion event history is incomplete.")
+    if prior and aware(event["recorded_at"]) < aware(prior["recorded_at"]):
+        raise ValueError("Suggestion recording clock moved backwards.")
     action = event["action"]
     payload = event["payload"]
     version = event["suggestion_version_id"]
