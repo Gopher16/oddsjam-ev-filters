@@ -117,6 +117,7 @@ def build_handoff(tmp_path, monkeypatch):
         "frozen": frozen,
         "definition_root": definition_root,
         "discovery": discovery,
+        "priorities": priorities,
         "configuration": publication,
         "pin": pin,
     }

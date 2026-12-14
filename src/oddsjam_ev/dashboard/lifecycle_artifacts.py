@@ -84,4 +84,8 @@ def load_lifecycle_attachment(cfg, definitions):
             )
         ],
         "tables": tables,
+        "confirmed_periods": report["tables"]["applications"],
+        "application_events": state["applications"],
+        "monitoring_metrics": report["tables"]["metrics"],
+        "monitoring_reviews": state["reviews"],
     }

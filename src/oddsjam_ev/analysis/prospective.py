@@ -407,7 +407,7 @@ def build_prospective_tables(events: list[dict], as_of: str) -> dict[str, pd.Dat
     from oddsjam_ev.analysis.experiments import replay_experiments
 
     states = replay_experiments([e for e in events if aware(e["recorded_at"]) <= aware(as_of)])
-    observations, metrics, reviews = [], [], []
+    observations, metrics, reviews, decisions = [], [], [], []
     all_groups = {}
     for ident, item in states.items():
         if item["protocol"].get("contract_version") != 2:
@@ -461,6 +461,22 @@ def build_prospective_tables(events: list[dict], as_of: str) -> dict[str, pd.Dat
                 "shared_event_experiments": len(all_groups[(e["event_namespace"], e["event_id"])]),
             }
             rows.append(row)
+            decision = item["operator_decisions"].get(key)
+            if decision:
+                decisions.append(
+                    {
+                        **common,
+                        "enrollment_id": key,
+                        "decision_event_id": decision["event_id"],
+                        "decision": decision["payload"]["decision"],
+                        "kelly_stake_usd": decision["payload"]["kelly_stake_usd"],
+                        "checked_capacity_usd": decision["payload"]["checked_capacity_usd"],
+                        "recorded_at_utc": decision["recorded_at"],
+                        "actor": decision["actor"],
+                        "rationale": decision["rationale"],
+                        "evidence_reference": decision["payload"]["evidence_reference"],
+                    }
+                )
         observations.extend(rows)
         arm_support = []
         for arm in ("parent", "subgroup", "complement"):
@@ -546,6 +562,22 @@ def build_prospective_tables(events: list[dict], as_of: str) -> dict[str, pd.Dat
                 }
             )
     columns = {
+        "prospective_operator_decisions": [
+            "experiment_id",
+            "definition_version_id",
+            "test_key",
+            "version",
+            "candidate_id",
+            "enrollment_id",
+            "decision_event_id",
+            "decision",
+            "kelly_stake_usd",
+            "checked_capacity_usd",
+            "recorded_at_utc",
+            "actor",
+            "rationale",
+            "evidence_reference",
+        ],
         "prospective_observations": [
             "experiment_id",
             "definition_version_id",
@@ -607,5 +639,5 @@ def build_prospective_tables(events: list[dict], as_of: str) -> dict[str, pd.Dat
     }
     return {
         name: pd.DataFrame(rows, columns=columns[name])
-        for name, rows in zip(columns, (observations, metrics, reviews), strict=True)
+        for name, rows in zip(columns, (decisions, observations, metrics, reviews), strict=True)
     }

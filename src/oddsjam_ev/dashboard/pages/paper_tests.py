@@ -3,12 +3,16 @@
 import pandas as pd
 import streamlit as st
 
+from oddsjam_ev.dashboard.pages.study_stages import confirmed_filter_cards, paper_cards
+
 
 def paper_tests(run, mode, limit):
     """Display frozen definition versions matching the selected report evidence."""
     from oddsjam_ev.dashboard.pages.task_shell import evidence_table
 
     task_shell = st.session_state.get("task_shell_enabled")
+    stage_view = st.session_state.get("study_stages", False)
+
     st.header("Active studies" if task_shell else "Prospective paper tests")
     st.caption(
         "Frozen plans for future paper tracking. Saving a definition does not approve, launch or enroll an experiment."
@@ -18,6 +22,8 @@ def paper_tests(run, mode, limit):
         st.info(
             "No paper-test definition snapshot is linked. Download a draft from Within-filter evidence, complete it, then save and publish it with the local definition command."
         )
+        if stage_view:
+            confirmed_filter_cards(limit)
         return
     st.caption(
         "Definition snapshot knowledge cutoff: " + snapshot["manifest"]["specification"]["as_of"]
@@ -34,6 +40,8 @@ def paper_tests(run, mode, limit):
         st.info(
             "No definition versions match this report's exact evidence and display selections. Historical paper wagers are not automatically registered tests."
         )
+        if stage_view:
+            confirmed_filter_cards(limit)
         return
     st.caption(
         "Funding selectors describe the historical source population. Every prospective definition is paper only. Superseded versions remain visible."
@@ -71,7 +79,12 @@ def paper_tests(run, mode, limit):
             for e in events
         ]
     )
-    if task_shell:
+    if stage_view:
+        paper_cards(events, snapshot, report, limit)
+        confirmed_filter_cards(limit)
+        with st.expander("All definition versions · evidence details"):
+            evidence_table(rows, limit)
+    elif task_shell:
         running = [e for e in events if statuses.get(e["version_id"]) == "RUNNING"]
         if report and not running:
             st.info("No verified running studies match this report and scope.")
