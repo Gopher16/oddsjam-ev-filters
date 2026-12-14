@@ -1,5 +1,22 @@
 [
   {
+    "script": "scripts/build_research_queue.py",
+    "command": [],
+    "options": [
+      "--report-root",
+      "--run-id",
+      "--broad-publication",
+      "--policy",
+      "--output-root",
+      "--brief-root",
+      "--brief-id",
+      "--brief-version-id"
+    ],
+    "docs": [
+      "docs/reference/RESEARCH_QUEUE.md"
+    ]
+  },
+  {
     "script": "scripts/build_broad_discovery.py",
     "command": [],
     "options": [

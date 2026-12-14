@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 from streamlit.testing.v1 import AppTest
-from test_broad_discovery import policy, rule, term
+from test_broad_discovery import ev, policy, rule, term
 from test_research_jobs import write_job
 from test_weekly_pipeline import setup
 
@@ -88,8 +88,8 @@ def publications(tmp_path):
         tmp_path / "evidence" / "broad",
         policy(
             rule(
-                "Book moneylines",
-                [term("sportsbook", "Demo Book"), term("market_family", "moneyline")],
+                "Book with advertised EV above 3%",
+                [term("sportsbook", "Demo Book"), ev(">", "3")],
                 funding="paper",
                 product="fixed_odds",
             ),
@@ -126,6 +126,9 @@ def test_research_queue_replay_brief_validation_and_dashboard(tmp_path, monkeypa
     assert {r["product"] for r in proposals} == {"fixed_odds", "exchange"}
     assert result["capacity"]["unfilled"] == 1
     assert result["capacity"]["known_review_minutes"] == 30
+    assert any(
+        "Too much recorded overlap" in reason for row in result["rows"] for reason in row["reasons"]
+    )
     assert result["hypothesis_count"] == 16
     assert "Private synthetic notes" not in str(result)
     assert (

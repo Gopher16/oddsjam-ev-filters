@@ -229,3 +229,10 @@ exploratory Holm correction and a verified, read-only inspection view.
 [PR #51](https://github.com/Gopher16/oddsjam-ev-filters/pull/51) is open
 for synthetic dashboard acceptance.
 See the [R17 plan](pr-plans/R17.md).
+
+
+## 2026-12-13 — R18 research queue
+
+R17 merged after owner visual acceptance. R18 selects a bounded prospective
+queue from exact R17 publications and shows alternatives, overlap and
+scanner/manual guidance. See the [R18 plan](pr-plans/R18.md).

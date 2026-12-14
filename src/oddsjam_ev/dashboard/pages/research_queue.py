@@ -82,6 +82,13 @@ def _rule(row, publication_id, filter_names):
         st.write("Reasons left out of the queue")
         for reason in row["reasons"]:
             st.text(reason)
+    else:
+        minimum = row["rank"]["minimum_arm_event_groups"]
+        bound = _format(row["rank"]["conservative_pointwise_contrast"])
+        st.caption(
+            f"Both positive contrasts passed correction · {minimum} event groups in the smaller arm"
+            f" · {bound} lower pointwise contrast across both return measures"
+        )
     st.table(
         [
             {
@@ -210,7 +217,7 @@ def render(run, root, queue_attachment, broad_attachment):
             )
     ident = st.selectbox(
         "Inspect a proposal",
-        list(rows),
+        [*selected, *alternatives],
         format_func=lambda value: rows[value]["name"],
         key="research-queue-" + result["manifest"]["publication_id"],
     )
