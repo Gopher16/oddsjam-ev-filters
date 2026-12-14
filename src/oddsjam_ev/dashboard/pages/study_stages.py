@@ -161,7 +161,7 @@ def _paper_progress(tables, event):
     passed = int(decisions.decision.eq("pass").sum())
     st.write(
         f"Recorded decisions · {len(decisions)} of {captured} enrolled observations · "
-        f"{passed} passes · {len(decisions) - passed} paper executions"
+        f"Passes {passed} · Paper executions {len(decisions) - passed}"
     )
     st.caption("Total opportunities and unrecorded passes are unknown.")
     if not decisions.empty:
