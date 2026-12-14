@@ -173,8 +173,14 @@ def test_research_queue_replay_brief_validation_and_dashboard(tmp_path, monkeypa
             )
         )
     )
+    app.run().button(key="task-Opportunities").click().run()
+    assert any("Open Research queue above" in item.value for item in app.info)
+    assert not any("No verified review queue" in item.value for item in app.info)
     app.run().button(key="task-Research queue").click().run()
     assert not app.error and not app.exception
+    assert any(
+        "decide which ideas are worth testing on paper" in item.value for item in app.markdown
+    )
     assert any("2 of 3 review slots filled" in m.value for m in app.markdown)
     assert any("Scanner setup and manual guidance" == e.label for e in app.expander)
     choose = next(box for box in app.selectbox if box.label == "Inspect a proposal")

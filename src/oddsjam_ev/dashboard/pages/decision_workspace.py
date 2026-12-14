@@ -397,7 +397,7 @@ def details(records, workspace):
             )
 
 
-def overview(run, mode, limit, *, queue=None):
+def overview(run, mode, limit, *, queue=None, research_queue_attached=False):
     from oddsjam_ev.dashboard.pages.task_shell import evidence_table, navigate
 
     workspace = st.session_state.get("decision_workspace")
@@ -439,7 +439,15 @@ def overview(run, mode, limit, *, queue=None):
         notice.append(
             "A verified queue requires discovery, prioritization, configuration sheets, and visual diagnostics for this report."
         )
-        st.info(" ".join(notice))
+        if research_queue_attached:
+            st.info(
+                "Open Research queue above to see which ideas are worth reviewing for a future "
+                "paper test. This report has no separate configuration-review publication."
+            )
+            with st.expander("Configuration-review details"):
+                st.write(" ".join(notice))
+        else:
+            st.info(" ".join(notice))
         return
     records = selected_records(workspace)
     other_ideas = bool(records)
@@ -592,8 +600,10 @@ def production(records):
     )
 
 
-def opportunities(run, mode, limit):
-    overview(run, mode, limit, queue="opportunities")
+def opportunities(run, mode, limit, *, research_queue_attached=False):
+    overview(
+        run, mode, limit, queue="opportunities", research_queue_attached=research_queue_attached
+    )
 
 
 def production_page(run, mode, limit):

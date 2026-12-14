@@ -42,6 +42,10 @@ def _format(value, spec=".2%"):
     return "Unavailable" if value is None else format(value, spec)
 
 
+def _points(value):
+    return "Unavailable" if value is None else f"{100 * value:.2f} pp"
+
+
 def _show_source(publication_id, candidate_id):
     st.session_state[f"broad-rule-{publication_id}"] = candidate_id
     st.session_state.page = broad_discovery.PAGE
@@ -84,10 +88,15 @@ def _rule(row, publication_id, filter_names):
             st.text(reason)
     else:
         minimum = row["rank"]["minimum_arm_event_groups"]
-        bound = _format(row["rank"]["conservative_pointwise_contrast"])
+        bound = _points(row["rank"]["conservative_pointwise_contrast"])
         st.caption(
-            f"Both positive contrasts passed correction · {minimum} event groups in the smaller arm"
-            f" · {bound} lower pointwise contrast across both return measures"
+            f"The rule beat the comparison group on both return measures after accounting "
+            f"for all tests. The smaller group had {minimum} recorded event groups."
+            + (
+                f" The smaller of the two interval lower bounds was {bound}."
+                if bound != "Unavailable"
+                else ""
+            )
         )
     st.table(
         [
@@ -95,8 +104,8 @@ def _rule(row, publication_id, filter_names):
                 "Return measure": name,
                 "Rule": _format(stat[f"subgroup_{key}"]),
                 "Rest of parent": _format(stat[f"complement_{key}"]),
-                "Pointwise contrast interval": (
-                    f"{_format(stat[measure + '_ci_low'])} to {_format(stat[measure + '_ci_high'])}"
+                "Estimated return gap range": (
+                    f"{_points(stat[measure + '_ci_low'])} to {_points(stat[measure + '_ci_high'])}"
                     if stat[measure + "_ci_low"] is not None
                     else "Unavailable"
                 ),
@@ -106,6 +115,10 @@ def _rule(row, publication_id, filter_names):
                 ("Equal-stake return", "equal_stake_return", "equal_stake"),
             )
         ]
+    )
+    st.caption(
+        "Rest of parent means comparable recorded wagers that did not match this rule. "
+        "The range describes the difference in historical returns, in percentage points."
     )
     minutes = row["review_minutes"]
     estimate = f"{minutes} min/week (declared estimate)" if minutes is not None else "Unestimated"
@@ -161,6 +174,10 @@ def render(run, root, queue_attachment, broad_attachment):
     except (OSError, ValueError, TypeError, KeyError):
         st.error("The research queue could not be verified for this report and broad family.")
         return
+    st.write(
+        "Use this shortlist to decide which ideas are worth testing on paper. "
+        "Open a proposal to see why it made the list and what to check before starting a paper test."
+    )
     capacity = result["capacity"]
     selected = result["selected"]
     st.write(

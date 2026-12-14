@@ -19,7 +19,13 @@ from oddsjam_ev.dashboard.evidence import (
 )
 from oddsjam_ev.dashboard.explanation_artifacts import load_explanations
 from oddsjam_ev.dashboard.labels import PRODUCTS, report_dates
-from oddsjam_ev.dashboard.pages import broad_discovery, research_briefs, research_queue, task_shell
+from oddsjam_ev.dashboard.pages import (
+    broad_discovery,
+    decision_workspace,
+    research_briefs,
+    research_queue,
+    task_shell,
+)
 from oddsjam_ev.dashboard.pages.decision_workspace import sidebar as workspace_sidebar
 from oddsjam_ev.dashboard.pages.workspace import PAGES, sidebar_signal_filters
 from oddsjam_ev.dashboard.queries import MODE_LABELS, MODES, validate_display_contract
@@ -220,6 +226,9 @@ def main():
             run, Path(cfg.evidence_root), attachment
         )
     if queue_attachment := cfg.research_queue_publications.get(run_id):
+        pages["Opportunities"] = lambda run, mode, limit: decision_workspace.opportunities(
+            run, mode, limit, research_queue_attached=True
+        )
         pages[research_queue.PAGE] = lambda run, _mode, _limit: research_queue.render(
             run, Path(cfg.evidence_root), queue_attachment, attachment
         )
