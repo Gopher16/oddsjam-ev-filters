@@ -44,8 +44,8 @@ complete its merge/verification before starting the next. Re-read sources each t
 | <a id="r15"></a>R15 | D | Deliver time, exposure and activity exploration | [R12](#r12),[R13](#r13) | Merged and verified at `1e42153` | [PR #49](https://github.com/Gopher16/oddsjam-ev-filters/pull/49); [REQ11](REQUIREMENTS.md#req11); [plan](pr-plans/R15.md) |
 | <a id="r16"></a>R16 | E | Persist optional research briefs and targeting questionnaire | [R06](#r06),[R07](#r07),[R12](#r12) | Merged and verified at `dfd4e5a` | [PR #50](https://github.com/Gopher16/oddsjam-ev-filters/pull/50); [REQ12](REQUIREMENTS.md#req12); [plan](pr-plans/R16.md) |
 | <a id="r17"></a>R17 | E | Evaluate broad, coherent hypotheses across supported venues | [R08](#r08),[R13](#r13),[R16](#r16) | Merged; owner acceptance, PR and main CI verified | [PR #51](https://github.com/Gopher16/oddsjam-ev-filters/pull/51), merge `7f751b5d8119735de3bf4e298cc389f3a4a7210a`; [main CI](https://github.com/Gopher16/oddsjam-ev-filters/actions/runs/49168690995); [REQ13](REQUIREMENTS.md#req13); [plan](pr-plans/R17.md) |
-| <a id="r18"></a>R18 | E | Build a small overlap-aware research queue with manual guidance | [R17](#r17),[R16](#r16) | Draft; owner visual acceptance pending | [PR #52](https://github.com/Gopher16/oddsjam-ev-filters/pull/52); [REQ13](REQUIREMENTS.md#req13); [plan](pr-plans/R18.md) |
-| <a id="r19"></a>R19 | E | Connect briefs, suggestions and review decisions to existing journals | [R18](#r18) | Planned | [REQ14](REQUIREMENTS.md#req14) |
+| <a id="r18"></a>R18 | E | Build a small overlap-aware research queue with manual guidance | [R17](#r17),[R16](#r16) | Merged and verified | [PR #52](https://github.com/Gopher16/oddsjam-ev-filters/pull/52), merge `c1a678cc7d119d3fcc23da6d7fc7a07f19eb73ab`; [main CI](https://github.com/Gopher16/oddsjam-ev-filters/actions/runs/49188916206); [REQ13](REQUIREMENTS.md#req13); [plan](pr-plans/R18.md) |
+| <a id="r19"></a>R19 | E | Connect briefs, suggestions and review decisions to existing journals | [R18](#r18) | Draft; owner visual acceptance pending | [PR #53](https://github.com/Gopher16/oddsjam-ev-filters/pull/53); [REQ14](REQUIREMENTS.md#req14); [plan](pr-plans/R19.md) |
 | <a id="r20"></a>R20 | F | Expose active TEST/PROD stages and practical decision capture | [R12](#r12),[R19](#r19) | Planned | [REQ15](REQUIREMENTS.md#req15) |
 | <a id="r21"></a>R21 | F | Add active-study trends, support progress and review workspace | [R15](#r15),[R20](#r20) | Planned | [REQ15](REQUIREMENTS.md#req15) |
 | <a id="r22"></a>R22 | F | Publish a broader-family chronological evaluation protocol | [R03](#r03),[R17](#r17),[R21](#r21) | Planned | [REQ16](REQUIREMENTS.md#req16) |
@@ -101,7 +101,7 @@ saved report contains verified visual artifacts; its receipt records that no
 configuration sheets or queue were requested. See the [R10 plan](pr-plans/R10.md).
 The earlier real-history configuration recovery and retained original result
 are recorded in the [R10 plan](pr-plans/R10.md#real-history-configuration-recovery--2026-11-25).
-R11–R17 merged after owner acceptance. R18 is the next selected original roadmap item.
+R11–R18 merged after owner acceptance. R19 is the next selected original roadmap item.
 
 [Requirements](REQUIREMENTS.md) identify coverage; [capability reconciliation](CAPABILITY_RECONCILIATION.md)
 identifies what already exists and what remains. Use the [delivery workflow](DELIVERY_WORKFLOW.md)
@@ -112,7 +112,7 @@ splits and moved/deferred work retain their original destination and approved de
 
 ## Additive tracker stream — N001–N014
 
-PD005 adopts the 2026-11-24 R&D §7 / PR roadmap §12 addition. **N001 and R10–R17 are merged and verified; R18 is the current selected PR**. R10's original dependency/scope row
+PD005 adopts the 2026-11-24 R&D §7 / PR roadmap §12 addition. **N001 and R10–R18 are merged and verified; R19 is the current selected PR**. R10's original dependency/scope row
 above remains unchanged; this is a sequencing checkpoint, not a retroactive change.
 N002–N014 require explicit selection or a recorded owner-authorized insertion
 and their dependencies. They are not automatically prioritized ahead of eligible

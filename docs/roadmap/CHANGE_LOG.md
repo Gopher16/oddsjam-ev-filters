@@ -236,3 +236,10 @@ See the [R17 plan](pr-plans/R17.md).
 R17 merged after owner visual acceptance. R18 selects a bounded prospective
 queue from exact R17 publications and shows alternatives, overlap and
 scanner/manual guidance. See the [R18 plan](pr-plans/R18.md).
+
+
+## 2026-12-13 — R19 suggestion and study lineage
+
+R18 merged after visual acceptance. R19 records suggestion revisions and
+review decisions in the existing journal and verifies exact handoffs to
+paper definitions. See the [R19 plan](pr-plans/R19.md).

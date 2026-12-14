@@ -24,6 +24,7 @@ from oddsjam_ev.dashboard.pages import (
     decision_workspace,
     research_briefs,
     research_queue,
+    suggestion_history,
     task_shell,
 )
 from oddsjam_ev.dashboard.pages.decision_workspace import sidebar as workspace_sidebar
@@ -232,6 +233,12 @@ def main():
         pages[research_queue.PAGE] = lambda run, _mode, _limit: research_queue.render(
             run, Path(cfg.evidence_root), queue_attachment, attachment
         )
+    if cfg.suggestion_journal_root is not None:
+        pages[suggestion_history.PAGE] = lambda run, _mode, _limit: suggestion_history.render(
+            run,
+            Path(cfg.suggestion_journal_root),
+            Path(cfg.suggestion_experiment_root) if cfg.suggestion_experiment_root else None,
+        )
     if cfg.workspace_shell:
         page = task_shell.navigation(pages)
     else:
@@ -302,7 +309,12 @@ def main():
             task_shell.start()
         else:
             if page == "Opportunities":
-                for route in (research_queue.PAGE, research_briefs.PAGE, broad_discovery.PAGE):
+                for route in (
+                    research_queue.PAGE,
+                    research_briefs.PAGE,
+                    suggestion_history.PAGE,
+                    broad_discovery.PAGE,
+                ):
                     if route in pages:
                         st.button(route, on_click=task_shell.navigate, args=(route,))
             pages[page](run, mode, min(cfg.max_display_rows, 20))
