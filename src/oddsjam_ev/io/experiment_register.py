@@ -271,7 +271,7 @@ def record_experiment_event(
         preview = replay_experiments(read_experiment_events(root))
         if experiment_id not in preview:
             raise ValueError("Unknown experiment")
-        needs_approval = kind == "ENROLL" or (
+        needs_approval = kind in {"ENROLL", "RECORD_PAPER_DECISION"} or (
             kind == "TRANSITION" and payload.get("to_status") == "RUNNING"
         )
         if needs_approval:
@@ -335,7 +335,7 @@ def record_experiment_event(
                 payload = validate_review(item, payload, now)
                 if kind == "TRANSITION" and item["status"] != "AWAITING_OUTCOMES":
                     raise ValueError("Actual enrollment end required before readiness")
-            if kind in {"ENROLL", "SETTLE", "REVIEW"}:
+            if kind in {"ENROLL", "SETTLE", "REVIEW", "RECORD_PAPER_DECISION"}:
                 return _append(root, events, experiment_id, kind, payload, actor, rationale, now)
         if kind == "TRANSITION":
             target = payload.get("to_status")

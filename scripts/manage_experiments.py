@@ -35,7 +35,16 @@ def main():
     event.add_argument("--experiment-id", required=True)
     event.add_argument(
         "--kind",
-        choices=["TRANSITION", "ENROLL", "LINK", "CHECK", "DEVIATION", "SETTLE", "REVIEW"],
+        choices=[
+            "TRANSITION",
+            "ENROLL",
+            "LINK",
+            "CHECK",
+            "DEVIATION",
+            "SETTLE",
+            "REVIEW",
+            "RECORD_PAPER_DECISION",
+        ],
         required=True,
     )
     event.add_argument("--payload", type=Path, required=True)

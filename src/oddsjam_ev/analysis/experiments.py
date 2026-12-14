@@ -58,6 +58,7 @@ def replay_experiments(events: list[dict]) -> dict:
                 "links": {},
                 "checks": {},
                 "settlements": {},
+                "operator_decisions": {},
                 "reviews": [],
                 "events": [],
             }
@@ -89,6 +90,8 @@ def replay_experiments(events: list[dict]) -> dict:
             item["checks"].setdefault(payload["enrollment_id"], []).append(event)
         elif kind == "SETTLE" and item["protocol"].get("contract_version") == 2:
             item["settlements"][payload["enrollment_id"]] = event
+        elif kind == "RECORD_PAPER_DECISION" and item["protocol"].get("contract_version") == 2:
+            item["operator_decisions"][payload["enrollment_id"]] = event
         elif kind == "REVIEW" and item["protocol"].get("contract_version") == 2:
             item["reviews"].append(event)
         elif kind == "DEVIATION":
