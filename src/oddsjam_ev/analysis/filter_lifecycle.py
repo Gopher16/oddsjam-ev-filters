@@ -166,6 +166,7 @@ def replay_lifecycle(events: list[dict]) -> dict:
         "applications": {},
         "current": {},
         "observations": {},
+        "local_prod_passes": {},
         "settlements": {},
         "reviews": [],
         "evaluations": {},
@@ -229,6 +230,11 @@ def replay_lifecycle(events: list[dict]) -> dict:
                 state["changes"][p["change_event_id"]].update(status="approved", approval=e)
             else:
                 change["status"] = "rejected"
+        elif kind == "LOCAL_PROD_PASS":
+            key = (p["application_id"], p["observation_key"])
+            if prepare_local_prod_pass(state, p, e["recorded_at"]) != p:
+                raise ValueError("Inconsistent local PROD pass")
+            state["local_prod_passes"][key] = e
         elif kind == "OBSERVE":
             if p["application_id"] not in state["applications"] or ident in state["observations"]:
                 raise ValueError("Unknown applied version")
@@ -247,6 +253,45 @@ def replay_lifecycle(events: list[dict]) -> dict:
         else:
             raise ValueError("Unknown filter lifecycle event")
     return state
+
+
+def prepare_local_prod_pass(state: dict, payload: dict, now: str) -> dict:
+    """Validate an opt-in private note against the currently confirmed PROD version."""
+    fields = {
+        "application_id",
+        "observation_key",
+        "observed_at_utc",
+        "event_start_utc",
+        "evidence_reference",
+    }
+    if set(payload) != fields or any(not nonempty(payload[key]) for key in fields):
+        raise ValueError(
+            "Exact applied version, observation identity, timing and evidence required"
+        )
+    application = state["applications"].get(payload["application_id"])
+    if application is None:
+        raise ValueError("Unknown applied configuration")
+    config = application["payload"]
+    if (
+        config["status"] != "PROD"
+        or state["current"][config["filter_id"]] != application["event_id"]
+    ):
+        raise ValueError("Local PROD pass requires the current confirmed PROD configuration")
+    observed, start, recorded = map(
+        aware, (payload["observed_at_utc"], payload["event_start_utc"], now)
+    )
+    if (
+        not max(aware(config["effective_at_utc"]), aware(application["recorded_at"]))
+        <= observed
+        <= recorded
+        < start
+    ):
+        raise ValueError(
+            "Local PROD pass must be recorded before event start and after confirmation"
+        )
+    if (payload["application_id"], payload["observation_key"]) in state["local_prod_passes"]:
+        raise ValueError("Duplicate local PROD pass")
+    return payload
 
 
 def monitoring_tables(events: list[dict], as_of: str) -> dict[str, pd.DataFrame]:

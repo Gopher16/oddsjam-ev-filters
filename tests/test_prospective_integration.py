@@ -623,3 +623,49 @@ def render_prospective_fixture():
     st.session_state.paper_definition_snapshot = definitions
     st.session_state.prospective_report_snapshot = report
     paper_tests(None, "all", 100)
+
+
+def test_operator_decisions_are_timely_versioned_and_separate(prospective, monkeypatch):
+    c = prospective
+    launch(c, monkeypatch)
+    enroll(c, monkeypatch)
+    enroll(c, monkeypatch, "two", False)
+    payload = {
+        "definition_version_id": c["protocol"]["definition"]["version_id"],
+        "enrollment_id": "one",
+        "decision": "pass",
+        "evidence_reference": "Decision-time quote review",
+    }
+
+    def record(values, stamp="2030-01-02T00:04:00Z"):
+        return command(c, monkeypatch, "RECORD_PAPER_DECISION", payload | values, stamp)
+
+    for values, error in (
+        ({"definition_version_id": "other"}, "Cross-version"),
+        ({"enrollment_id": "unknown"}, "existing prospective enrollment"),
+        ({"decision": "paper_execute"}, "Kelly recommendation"),
+        ({"checked_capacity_usd": False}, "Checked capacity"),
+    ):
+        with pytest.raises(ValueError, match=error):
+            record(values)
+    with pytest.raises(ValueError, match="before event start"):
+        record({}, "2030-01-02T18:00:00Z")
+    passed = record({})
+    with pytest.raises(ValueError, match="already recorded"):
+        record({})
+    executed = record(
+        {
+            "enrollment_id": "two",
+            "decision": "paper_execute",
+            "kelly_stake_usd": 12,
+            "checked_capacity_usd": 4,
+        }
+    )
+    assert passed["payload"]["kelly_stake_usd"] is None
+    assert executed["payload"]["kelly_stake_usd"] == 12
+    assert executed["payload"]["checked_capacity_usd"] == 4
+    from oddsjam_ev.analysis.experiments import replay_experiments
+
+    state = replay_experiments(read_experiment_events(c["root"]))[c["last"]["experiment_id"]]
+    assert len(state["enrollments"]) == len(state["operator_decisions"]) == 2
+    assert not state["settlements"]

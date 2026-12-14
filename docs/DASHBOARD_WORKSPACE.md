@@ -19,6 +19,8 @@ does not require a new CSV upload, publication, or dashboard contract version.
 - **Active studies** shows running versions only when supported by the linked
   prospective publication. A definition alone does not establish launch.
   All linked definitions remain inspectable through the evidence disclosure.
+  Enable [study stages and decision coverage](reference/STUDY_STAGES.md) for
+  version-specific paper and confirmed configuration cards.
 - **Investigate** uses published diagnostics, the accessible evidence table,
   and existing chart controls. A chart may have different eligible populations
   or unavailable estimates. Refer to its denominator and the coverage details.

@@ -892,3 +892,38 @@ def test_corrected_outcome_needs_explicit_review_amendment(reviewed, tmp_path, m
     c["decision_payload"].update(review_event_id=amendment["event_id"], review_report=str(latest))
     decision = decide(c, monkeypatch)
     assert decision["payload"]["source"]["review_event_id"] == amendment["event_id"]
+
+
+def test_opt_in_prod_pass_is_not_a_monitoring_execution(reviewed, monkeypatch):
+    c = reviewed
+    app = event(
+        c,
+        monkeypatch,
+        "BASELINE",
+        {
+            "filter_id": "existing-prod",
+            "policy_event_id": c["policy"]["event_id"],
+            "status": "PROD",
+            "effective_at_utc": "2029-12-01T00:00:00Z",
+            "settings": settings(),
+            "legacy_context": "existing funded configuration",
+            "evidence_reference": "operator confirms baseline",
+        },
+    )
+    payload = {
+        "application_id": app["event_id"],
+        "observation_key": "sample-pass",
+        "observed_at_utc": "2030-02-04T02:00:00Z",
+        "event_start_utc": "2030-02-04T03:00:00Z",
+        "evidence_reference": "local synthetic review",
+    }
+    now = "2030-02-04T02:05:00Z"
+    with pytest.raises(ValueError, match="before event start"):
+        event(c, monkeypatch, "LOCAL_PROD_PASS", payload, payload["event_start_utc"])
+    event(c, monkeypatch, "LOCAL_PROD_PASS", payload, now)
+    with pytest.raises(ValueError, match="Duplicate local PROD pass"):
+        event(c, monkeypatch, "LOCAL_PROD_PASS", payload, now)
+    events = read_lifecycle(c["journal"])
+    assert len(replay_lifecycle(events)["local_prod_passes"]) == 1
+    assert replay_lifecycle(events)["observations"] == {}
+    assert monitoring_tables(events, now)["observations"].empty

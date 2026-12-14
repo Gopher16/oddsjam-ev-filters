@@ -78,6 +78,9 @@ The study has only two observations and insufficient original-quote capacity in 
 complement. The 100-wager/event gates are unchanged; **the example is inconclusive**.
 Synthetic historical success cannot rescue its prospective evidence.
 
+For timely, discretionary TEST decisions and optional private PROD pass notes,
+see [Active studies and operator decisions](../reference/STUDY_STAGES.md).
+
 ## 5. Attach outcomes explicitly
 
 Stop/restart Streamlit with:

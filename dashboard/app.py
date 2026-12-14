@@ -68,6 +68,8 @@ def main():
         )
         return
     st.session_state.task_shell_enabled = cfg.workspace_shell
+    st.session_state.study_stages = cfg.study_stages
+    st.session_state.study_decision_journal = cfg.suggestion_journal_root
     st.session_state.interactive_diagnostics = cfg.interactive_diagnostics
     st.session_state.calendar_exploration = cfg.calendar_exploration
     st.session_state.dashboard_display_timezone = cfg.display_timezone

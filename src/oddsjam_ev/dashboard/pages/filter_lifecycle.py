@@ -18,7 +18,7 @@ def lifecycle_evidence(version_id):
         if e["payload"]["source"]["definition_version_id"] == version_id
     ]
     if not decisions:
-        st.info("No reviewed decision is linked to this exact definition version.")
+        st.info("No lifecycle review decision is linked to this definition version.")
         return
     st.subheader("Reviewed outcomes and configuration changes")
     st.caption(

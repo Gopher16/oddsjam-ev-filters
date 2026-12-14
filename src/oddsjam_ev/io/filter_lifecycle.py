@@ -32,6 +32,7 @@ from oddsjam_ev.analysis.filter_lifecycle import (
     finite,
     monitoring_tables,
     nonempty,
+    prepare_local_prod_pass,
     replay_lifecycle,
     setting_diff,
     settings_snapshot,
@@ -772,6 +773,8 @@ def _prepare(state, kind, p, now):
             application_id=obs["application_id"],
             configuration_sha256=obs["configuration_sha256"],
         )
+    elif kind == "LOCAL_PROD_PASS":
+        p = prepare_local_prod_pass(state, p, now)
     elif kind == "MONITOR_REVIEW":
         _required(p, ["application_id", "evidence_reference", "monitoring_report"])
         if (

@@ -272,6 +272,8 @@ def prepare_event(item: dict, states: dict, kind: str, payload: dict, now: str) 
         out["timing_status"] = "prospective"
         out["intended_mode"] = "paper"
         out["availability_status"] = "not_checked"
+    elif kind == "RECORD_PAPER_DECISION":
+        out = prepare_paper_decision(item, payload, now)
     elif kind == "SETTLE":
         enrollment = item["enrollments"].get(out.get("enrollment_id"))
         if enrollment is None or item["status"] == "CANCELLED":
@@ -326,6 +328,67 @@ def prepare_event(item: dict, states: dict, kind: str, payload: dict, now: str) 
     return out
 
 
+def prepare_paper_decision(item: dict, payload: dict, now: str) -> dict:
+    """Record discretionary paper action independently of the frozen trial economics."""
+    fields = {
+        "definition_version_id",
+        "enrollment_id",
+        "decision",
+        "kelly_stake_usd",
+        "checked_capacity_usd",
+        "evidence_reference",
+    }
+    if (
+        set(payload) - fields
+        or payload.get("definition_version_id") != item["protocol"]["definition"]["version_id"]
+    ):
+        raise ValueError("Exact definition version and supported paper decision fields required")
+    identity = payload.get("enrollment_id")
+    if not isinstance(identity, str) or identity not in item["enrollments"]:
+        raise ValueError("An existing prospective enrollment is required")
+    enrollment = item["enrollments"][identity]
+    running = next((e for e in reversed(item["events"]) if e["kind"] == "TRANSITION"), None)
+    if (
+        item["status"] != "RUNNING"
+        or running is None
+        or aware(enrollment["recorded_at"]) < aware(running["recorded_at"])
+        or aware(now)
+        >= min(
+            aware(enrollment["payload"]["event_start_utc"]),
+            aware(item["protocol"]["planned_end_utc"]),
+        )
+    ):
+        raise ValueError(
+            "Record decisions during the same active enrollment period before event start"
+        )
+    if identity in item["operator_decisions"]:
+        raise ValueError("An operator decision is already recorded for this enrollment")
+    decision = payload.get("decision")
+    kelly = payload.get("kelly_stake_usd")
+    capacity = payload.get("checked_capacity_usd")
+    evidence = payload.get("evidence_reference")
+    if (
+        decision not in ("pass", "paper_execute")
+        or not isinstance(evidence, str)
+        or not evidence.strip()
+    ):
+        raise ValueError("Paper execute or pass and decision-time evidence required")
+    if kelly is not None and (type(kelly) not in (int, float) or not 0 < kelly < math.inf):
+        raise ValueError("Kelly stake must be a positive finite USD amount")
+    if decision == "paper_execute" and kelly is None:
+        raise ValueError("Paper execution requires the Kelly recommendation")
+    if capacity is not None and (
+        type(capacity) not in (int, float) or not 0 <= capacity < math.inf
+    ):
+        raise ValueError("Checked capacity must be a nonnegative finite USD amount")
+    return {
+        **payload,
+        "kelly_stake_usd": kelly,
+        "checked_capacity_usd": capacity,
+        "evidence_reference": evidence.strip(),
+    }
+
+
 def build_prospective_tables(events: list[dict], as_of: str) -> dict[str, pd.DataFrame]:
     """Publish per-version cohorts, availability, economics and scheduled review status.
 
@@ -344,7 +407,7 @@ def build_prospective_tables(events: list[dict], as_of: str) -> dict[str, pd.Dat
     from oddsjam_ev.analysis.experiments import replay_experiments
 
     states = replay_experiments([e for e in events if aware(e["recorded_at"]) <= aware(as_of)])
-    observations, metrics, reviews = [], [], []
+    observations, metrics, reviews, decisions = [], [], [], []
     all_groups = {}
     for ident, item in states.items():
         if item["protocol"].get("contract_version") != 2:
@@ -398,6 +461,22 @@ def build_prospective_tables(events: list[dict], as_of: str) -> dict[str, pd.Dat
                 "shared_event_experiments": len(all_groups[(e["event_namespace"], e["event_id"])]),
             }
             rows.append(row)
+            decision = item["operator_decisions"].get(key)
+            if decision:
+                decisions.append(
+                    {
+                        **common,
+                        "enrollment_id": key,
+                        "decision_event_id": decision["event_id"],
+                        "decision": decision["payload"]["decision"],
+                        "kelly_stake_usd": decision["payload"]["kelly_stake_usd"],
+                        "checked_capacity_usd": decision["payload"]["checked_capacity_usd"],
+                        "recorded_at_utc": decision["recorded_at"],
+                        "actor": decision["actor"],
+                        "rationale": decision["rationale"],
+                        "evidence_reference": decision["payload"]["evidence_reference"],
+                    }
+                )
         observations.extend(rows)
         arm_support = []
         for arm in ("parent", "subgroup", "complement"):
@@ -483,6 +562,22 @@ def build_prospective_tables(events: list[dict], as_of: str) -> dict[str, pd.Dat
                 }
             )
     columns = {
+        "prospective_operator_decisions": [
+            "experiment_id",
+            "definition_version_id",
+            "test_key",
+            "version",
+            "candidate_id",
+            "enrollment_id",
+            "decision_event_id",
+            "decision",
+            "kelly_stake_usd",
+            "checked_capacity_usd",
+            "recorded_at_utc",
+            "actor",
+            "rationale",
+            "evidence_reference",
+        ],
         "prospective_observations": [
             "experiment_id",
             "definition_version_id",
@@ -544,5 +639,5 @@ def build_prospective_tables(events: list[dict], as_of: str) -> dict[str, pd.Dat
     }
     return {
         name: pd.DataFrame(rows, columns=columns[name])
-        for name, rows in zip(columns, (observations, metrics, reviews), strict=True)
+        for name, rows in zip(columns, (decisions, observations, metrics, reviews), strict=True)
     }

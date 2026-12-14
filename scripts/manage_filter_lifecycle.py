@@ -28,6 +28,7 @@ def main():
             "OBSERVE",
             "SETTLE",
             "MONITOR_REVIEW",
+            "LOCAL_PROD_PASS",
         ],
         required=True,
     )

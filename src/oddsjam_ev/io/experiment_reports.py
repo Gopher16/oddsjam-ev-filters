@@ -67,6 +67,11 @@ def load_experiment_report(path: Path) -> dict[str, pd.DataFrame]:
         if manifest["specification"].get("prospective_contract_version") == 2
         else TABLES
     )
+    decision_version = manifest["specification"].get("operator_decision_table_version")
+    if decision_version is not None:
+        if type(decision_version) is not int or decision_version != 1 or names == TABLES:
+            raise ValueError("Unsupported operator decision table version")
+        names += ("prospective_operator_decisions",)
     for name in names:
         file = name + ".parquet"
         verify_bytes(path / file, manifest["output_sha256"][file])
@@ -135,6 +140,7 @@ def publish_experiment_report(
         if aware(as_of) > aware(utc_now()):
             raise ValueError("Prospective report cutoff cannot be in the future")
         spec["prospective_contract_version"] = 2
+        spec["operator_decision_table_version"] = 1
         for file in (Path(prospective.__file__), Path(prospective_io.__file__)):
             spec["code_sha256"][str(file.relative_to(analysis.parent))] = hashlib.sha256(
                 file.read_bytes()
